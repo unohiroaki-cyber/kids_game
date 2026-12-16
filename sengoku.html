@@ -197,12 +197,12 @@
             name: "北条",
             label: "二の巻",
             level: "むずかしい",
-            castle: 1400,
-            income: 0.158,
-            teppouAt: 15,
-            kibaAt: 38,
-            cannonMin: 3,
-            cannonRate: 270,
+            castle: 1450,
+            income: 0.17,
+            teppouAt: 12,
+            kibaAt: 32,
+            cannonMin: 2,
+            cannonRate: 260,
             cannonAtk: 30,
             crest: "uroko",
             cloth: "#f2efe4",
@@ -1568,16 +1568,6 @@
         ctx.fillStyle = "rgba(0,0,0,0.22)";
         ctx.fillRect(x, y + h - 4, w * ratio, 4);
 
-        ctx.strokeStyle = "rgba(0,0,0,0.35)";
-        ctx.lineWidth = 1;
-        for (let i = 1; i < 5; i++) {
-            const gx = Math.round(x + w * (i / 5)) + 0.5;
-            ctx.beginPath();
-            ctx.moveTo(gx, y + 1);
-            ctx.lineTo(gx, y + h - 1);
-            ctx.stroke();
-        }
-
         ctx.strokeStyle = "rgba(255,255,255,0.75)";
         ctx.lineWidth = 1.4;
         ctx.strokeRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4);
@@ -1588,14 +1578,6 @@
         ctx.fillText(label, x + 5, 44);
         ctx.fillStyle = "#ffffff";
         ctx.fillText(label, x + 4, 43);
-
-        ctx.textAlign = "right";
-        const pct = Math.max(0, Math.round(ratio * 100));
-        ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillText(pct + "%", x + w - 3, 44);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(pct + "%", x + w - 4, 43);
-        ctx.textAlign = "left";
     }
 
     function draw() {
