@@ -1,0 +1,3862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>ぐんぐん！うちゅうたんけん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #0c0a1a;
+        color: #fff6e0;
+        font-family: "DotGothic16", system-ui, sans-serif;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: none;
+    }
+    button, a { font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    canvas { image-rendering: pixelated; display: block; }
+    #game { position: fixed; left: 0; top: 0; touch-action: none; }
+    .hide { display: none !important; }
+
+    /* ドット絵ふうの わく（かどを 4px かく） */
+    .box {
+        background-color: #1c1a38;
+        border: 4px solid #f2d9a0;
+        box-shadow: 0 0 0 4px #0c0a1a;
+    }
+    .btn {
+        border: 4px solid #0c0a1a;
+        background-color: #f2b13c;
+        color: #2a1610;
+        font-size: 20px;
+        line-height: 1.2;
+        padding: 10px 16px;
+        cursor: pointer;
+        box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.22), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn:active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.2); }
+    .btn.green { background-color: #7cc24e; }
+    .btn.blue  { background-color: #6fb7e6; }
+    .btn.gray  { background-color: #a89a8c; }
+    .btn:disabled { background-color: #6d5f56; color: #b5a89a; cursor: default; }
+    .btn:focus-visible, a:focus-visible { outline: 4px solid #ffffff; }
+
+    /* うえの じょうほう */
+    #hud {
+        position: fixed;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        top: max(8px, env(safe-area-inset-top));
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        pointer-events: none;
+        font-size: 15px;
+        text-shadow: 2px 2px 0 #0c0a1a;
+    }
+    #gauges, #infoR { background-color: rgba(12, 10, 26, 0.72); padding: 6px 10px; }
+    #gauges { width: min(46vw, 250px); }
+    #hearts { font-size: 18px; letter-spacing: 1px; color: #ff6a78; line-height: 1.1; }
+    .bar { position: relative; height: 16px; margin-top: 5px; border: 3px solid #0c0a1a; background-color: #33304a; box-shadow: 0 0 0 2px #c9d0de; overflow: hidden; }
+    .bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+    .bar b { position: absolute; left: 5px; top: -3px; font-size: 12px; font-weight: 400; line-height: 16px; }
+    #fuel { background-color: #4cb85c; }
+    #fuel.low { background-color: #e0503e; }
+    #boost { background-color: #f2902c; }
+    #heatBar { display: none; }
+    #heatBar.on { display: block; }
+    #heat { background-color: #ff4a3a; }
+    #infoR { text-align: right; line-height: 1.45; pointer-events: none; }
+    #menuBtn { pointer-events: auto; margin-top: 6px; border: 3px solid #0c0a1a; background-color: #5a5f80; color: #ffffff; font-size: 15px; padding: 6px 12px; cursor: pointer; }
+
+    /* したの そうさ */
+    #zone { position: fixed; left: 0; top: 0; bottom: 0; width: 50%; touch-action: none; }
+    #stick {
+        position: fixed; width: 132px; height: 132px; margin: -66px 0 0 -66px;
+        border: 5px solid rgba(201, 208, 222, 0.55); border-radius: 50%;
+        background-color: rgba(60, 60, 100, 0.35); pointer-events: none;
+    }
+    #knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background-color: #c9d0de; border: 5px solid #0c0a1a; }
+    #acts { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 14px; }
+    #acts .btn { width: 96px; height: 96px; border-radius: 50%; font-size: 17px; padding: 0; touch-action: none; }
+    #boostBtn { background-color: #f2902c; }
+    #beamBtn { background-color: #6fb7e6; margin-bottom: 52px; }
+    #acts .btn.on { transform: translateY(3px); filter: brightness(1.25); }
+
+    /* まち（ちじょう） */
+    #town {
+        position: fixed;
+        left: 0; right: 0;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        padding: 0 12px;
+    }
+    #town .btn { min-width: 150px; min-height: 60px; }
+    #townTop {
+        position: fixed;
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        top: max(10px, env(safe-area-inset-top));
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+    }
+    #townTop a, #townTop span, #mute, #who {
+        display: inline-block;
+        color: #fff6e0;
+        text-decoration: none;
+        background-color: rgba(20, 18, 44, 0.86);
+        padding: 8px 12px;
+        border: none;
+        font-size: 16px;
+        white-space: nowrap;
+    }
+    #mute, #who { cursor: pointer; }
+    #who { background-color: #6fb7e6; color: #0c0a1a; box-shadow: 0 0 0 3px #0c0a1a; }
+    #who::after { content: " ▼"; }
+    .face { width: 48px; height: 48px; flex: 0 0 auto; }
+    #nameBox {
+        width: 260px;
+        max-width: 100%;
+        padding: 10px 12px;
+        font-family: inherit;
+        font-size: 24px;
+        text-align: center;
+        color: #2a1610;
+        background-color: #fff6e0;
+        border: 4px solid #0c0a1a;
+        border-radius: 0;
+        user-select: text;
+        -webkit-user-select: text;
+    }
+    #title {
+        position: fixed;
+        left: 0; right: 0; top: 17%;
+        text-align: center;
+        pointer-events: none;
+    }
+    #title h1 {
+        margin: 0;
+        font-size: clamp(32px, 11.5vmin, 76px);
+        line-height: 1.12;
+        font-weight: 400;
+        color: #fff6e0;
+        -webkit-text-stroke: 10px #2a1610;
+        paint-order: stroke fill;
+        filter: drop-shadow(0 5px 0 #2a1610);
+    }
+    #title h1 b { color: #ffcf4d; font-weight: 400; }
+
+    /* メッセージ */
+    #toast {
+        position: fixed;
+        left: 50%;
+        top: 74px;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 88vw;
+        padding: 8px 16px;
+        font-size: 18px;
+        line-height: 1.5;
+        text-align: center;
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    /* まんなかに でる まど */
+    .cover {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 14px;
+        background-color: rgba(6, 5, 16, 0.72);
+        z-index: 10;
+    }
+    .panel {
+        width: min(680px, 100%);
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+        padding: 16px 18px;
+        touch-action: pan-y;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 24px; font-weight: 400; color: #ffcf4d; text-align: center; }
+    .panel p { margin: 6px 0; line-height: 1.6; font-size: 17px; }
+    .row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 2px dashed #4a4870;
+    }
+    .item > div { flex: 1; min-width: 0; }
+    .item b { font-weight: 400; font-size: 19px; color: #ffe9b8; }
+    .item span { display: block; font-size: 14px; color: #aeb4d8; line-height: 1.4; }
+    .item .btn { min-width: 100px; padding: 10px 8px; font-size: 18px; }
+    .pips { color: #f2b13c; letter-spacing: 2px; font-size: 14px; }
+
+    .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); column-gap: 24px; }
+    .mini { border: none; background: none; color: #8a8cb0; font-size: 14px; padding: 8px; cursor: pointer; }
+    .shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .case { padding: 4px; border: 3px solid #0c0a1a; background-color: #4b3850; cursor: pointer; border-bottom-color: #a67c50; }
+    .case:active { background-color: #6a5272; }
+    .case:focus-visible { outline: 4px solid #ffffff; }
+    .case canvas { width: 100%; height: auto; }
+    #museumBody { display: flex; gap: 18px; align-items: center; }
+    #museumBody canvas { width: min(360px, 48%); height: auto; flex: 0 0 auto; background-color: #0c0a1a; }
+    #museumText { flex: 1; min-width: 0; }
+    #museumText p { font-size: 16px; }
+    .power { color: #9fe07a; }
+    @media (max-width: 560px) {
+        .shelf { grid-template-columns: repeat(3, 1fr); }
+        #museumBody { flex-direction: column; gap: 8px; }
+        #museumBody canvas { width: min(320px, 100%); }
+        #hud { font-size: 14px; }
+        #townTop { gap: 8px 6px; flex-wrap: wrap; }
+        #who { order: 5; }
+        #townTop a, #townTop span, #mute, #who { font-size: 14px; padding: 8px; }
+        #toast { top: 112px; font-size: 16px; }
+    }
+    @media (max-height: 430px) {
+        #title { top: 13%; }
+        .shelf { gap: 5px; }
+        .case { padding: 1px; }
+        .panel { padding: 10px 16px; }
+        .panel h2 { font-size: 20px; margin-bottom: 4px; }
+        .panel p { font-size: 15px; margin: 3px 0; }
+        .row { margin-top: 8px; }
+        .item { padding: 3px 0; }
+        .item span { font-size: 12px; }
+        .item .btn { padding: 7px 8px; font-size: 16px; }
+        #pad { width: 144px; height: 144px; }
+        #pad div { width: 50px; height: 50px; }
+        #pU, #pD { left: 47px; }
+        #pL, #pR { top: 47px; }
+        #toast { top: auto; bottom: 12px; max-width: 48vw; font-size: 16px; padding: 5px 14px; }
+    }
+    #book { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    #book .planet { background-color: #141230; border: 3px solid #0c0a1a; padding: 6px; text-align: center; font-size: 14px; }
+    .things { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
+    .things button { width: 40px; height: 40px; padding: 2px; border: 2px solid #4a4870; background-color: #2c2a52; cursor: pointer; }
+    .things canvas { width: 100%; height: 100%; }
+    .detail { display: flex; align-items: center; gap: 16px; }
+    .detail canvas { width: min(150px, 34%); height: auto; flex: 0 0 auto; }
+    @media (max-height: 430px) {
+        #acts .btn { width: 84px; height: 84px; }
+        #beamBtn { margin-bottom: 44px; }
+        #book { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        #book .planet { padding: 2px; font-size: 12px; }
+        .things button { width: 34px; height: 34px; }
+    }
+    @media (min-width: 760px) and (min-height: 600px) {      /* タブレット・パソコンは おおきめに */
+        #hud { font-size: 20px; }
+        #gauges { width: min(40vw, 340px); }
+        #hearts { font-size: 25px; }
+        .bar { height: 23px; margin-top: 7px; }
+        .bar b { font-size: 16px; line-height: 21px; }
+        #menuBtn { font-size: 19px; padding: 9px 16px; }
+        #acts .btn { width: 124px; height: 124px; font-size: 22px; }
+        #beamBtn { margin-bottom: 70px; }
+        #toast { top: 128px; font-size: 22px; }
+        #town .btn { font-size: 25px; min-width: 190px; min-height: 74px; }
+        #townTop a, #townTop span, #mute, #who { font-size: 20px; }
+        .panel { width: min(860px, 100%); }
+        .panel p { font-size: 21px; }
+        .panel h2 { font-size: 30px; }
+        .item b { font-size: 23px; }
+        .item span { font-size: 17px; }
+        .item .btn, .row .btn { font-size: 22px; }
+        #book { grid-template-columns: repeat(4, 1fr); }
+        #book .planet { font-size: 18px; }
+        .things button { width: 52px; height: 52px; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="zone" class="hide"></div>
+<div id="stick" class="hide"><div id="knob"></div></div>
+<div id="hud" class="hide">
+    <div id="gauges">
+        <div id="hearts"></div>
+        <div class="bar"><i id="fuel"></i><b>ねんりょう</b></div>
+        <div class="bar"><i id="boost"></i><b>ブースト</b></div>
+        <div class="bar" id="heatBar"><i id="heat"></i><b>あつさ</b></div>
+    </div>
+    <div id="infoR">
+        <div id="place"></div>
+        <div id="purse"></div>
+        <button id="menuBtn">メニュー</button>
+    </div>
+</div>
+<div id="acts" class="hide">
+    <button class="btn" id="beamBtn">ビーム</button>
+    <button class="btn" id="boostBtn">ブースト</button>
+</div>
+
+<div id="title" class="hide"><h1>ぐんぐん！<br><b>うちゅうたんけん</b></h1></div>
+<div id="townTop" class="hide">
+    <a href="index.html">← ゲームをえらぶ</a>
+    <span id="coin"></span>
+    <button id="who" aria-label="プレーヤーを かえる"></button>
+    <button id="mute"></button>
+</div>
+<div id="town" class="hide">
+    <button class="btn green" id="goBtn">しゅっぱつ！</button>
+    <button class="btn" id="shopBtn">かいぞう</button>
+    <button class="btn blue" id="bookBtn">ずかん</button>
+</div>
+
+<div id="toast" class="box hide"></div>
+<div id="cover" class="cover hide"><div class="panel box" id="panel"></div></div>
+
+<script>
+    // ドット絵。もじ1つが 1ドット（. は とうめい）。もじの いろは pal で きめる
+    const SPACE_DOTS = {
+        ship1: {
+            pal: {"1": "#8d93a6", "2": "#c9d0de", "3": "#f4f7ff", "4": "#a8322c", "5": "#e0503e", "6": "#ff8a6a", "7": "#1f5a90", "8": "#4aa8e8", "9": "#b6e6ff", "g": "#9aa2b4", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "......kk........k.................",
+                ".....k66kkkkkkkk3kkkkkk...........",
+                "......k6666333333339336kk.........",
+                ".....kk463333333299w99666kk.......",
+                "....kgggg332222229w89956666kk.....",
+                "....kgggg22222229888879556666k....",
+                "....kgggg222222227787755555666k...",
+                "....kgggg22222222777775554444k....",
+                "....kgggg112222222272254444kk.....",
+                "....kgggg1111111211111444kk.......",
+                ".....kk6444111111111114kk.........",
+                "......k64444kkkk1kkkkkk...........",
+                ".....k64kkkk....k.................",
+                "......kk..........................",
+                "..................................",
+                "..................................",
+                ".................................."
+            ]
+        },
+        ship2: {
+            pal: {"1": "#8d93a6", "2": "#c9d0de", "3": "#f4f7ff", "4": "#a8322c", "5": "#e0503e", "6": "#ff8a6a", "7": "#1f5a90", "8": "#4aa8e8", "9": "#b6e6ff", "g": "#9aa2b4", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "..................................",
+                ".....kk...........................",
+                "....k66kk.........................",
+                ".....k666kk.......................",
+                ".....k46666kk.....................",
+                "......k446666kk..kkkkk............",
+                ".......k4556666kk33333kkk.........",
+                "...kkkkkk4333333333393333kk.......",
+                "..kggggg33333333329ww993366kk.....",
+                "..kggggg3322222229w9899926666kk...",
+                "..kggggg22222222998888899556666k..",
+                "...kkk22222222222777877725555666k.",
+                "..kggggg22222222227777722554444k..",
+                "..kggggg112222222222722224444kk...",
+                "..kggggg1155555555522211144kk.....",
+                "...kkkkkk6111111111111111kk.......",
+                ".......k6554444kk11111kkk.........",
+                "......k664444kk..kkkkk............",
+                ".....k66444kk.....................",
+                ".....k644kk.......................",
+                "....k64kk.........................",
+                ".....kk..........................."
+            ]
+        },
+        ship3: {
+            pal: {"1": "#8d93a6", "2": "#c9d0de", "3": "#f4f7ff", "4": "#a8322c", "5": "#e0503e", "6": "#ff8a6a", "7": "#1f5a90", "8": "#4aa8e8", "9": "#b6e6ff", "Y": "#ffd23c", "g": "#9aa2b4", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "....kkkkkkk.......................",
+                "...k6666666kk.....................",
+                "....k66666666kkkkkk...............",
+                "....k455555666gggggkkkkk..........",
+                ".....k45555556ggggggggggk.........",
+                ".....k44555555ggggggggggk.........",
+                ".kkkkkk45555555333333kkkk.........",
+                "kggggggk43333333333393333kkk......",
+                "kgggggg3YYYYYYYY29www99933YYkk....",
+                "kgggggg3322222229w99899993YYYYkk..",
+                "kgggggg2222222299888888899YYYYYYk.",
+                ".kkkk222252525227777877772YYYYYYYk",
+                "kgggggg2222222222777777722YYYYYYk.",
+                "kgggggg1122222222222722221YYYYkk..",
+                "kgggggg1YYYYYYYY2222211111YYkk....",
+                "kggggggk61111111111111111kkk......",
+                ".kkkkkk65555555111111kkkk.........",
+                ".....k66555555ggggggggggk.........",
+                ".....k65555554ggggggggggk.........",
+                "....k655555444gggggkkkkk..........",
+                "....k64444444kkkkkk...............",
+                "...k6444444kk....................."
+            ]
+        },
+        ufo: {
+            pal: {"1": "#4a3a70", "2": "#7a62b0", "3": "#a992dc", "7": "#2e7a5a", "8": "#54c890", "9": "#b4f4d0", "R": "#ff4a4a", "Y": "#ffd23c", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                ".............k..............",
+                "..........kkk9kkk...........",
+                ".........k9999999k..........",
+                "........k99w989999k.........",
+                ".......k99w88888899k........",
+                ".......k98888k88889k........",
+                "......k98888Rkk88879k.......",
+                "......kk788kk3kk887kk.......",
+                "...kkk333333333333333kkk....",
+                "..k333333333323333333333k...",
+                ".k33332222222222222223333k..",
+                "k3322Y222222222222222Y2233k.",
+                ".k11112222Y22222Y22221111k..",
+                "..k111111111121111111111k...",
+                "...kkk111333333333111kkk....",
+                "......kkkk3333333kkkk.......",
+                "..........k11111k...........",
+                "...........kkkkk............"
+            ]
+        },
+        ufo2: {
+            pal: {"1": "#5a2a3c", "2": "#94445c", "3": "#cc7088", "4": "#2c2438", "5": "#4c4060", "6": "#74688c", "R": "#ff4a4a", "Y": "#ffd23c", "k": "#1a1424"},
+            rows: [
+                ".............k..............",
+                ".........kkkk6kkkk..........",
+                "...k....k666666666k....k....",
+                "..k6k..k66666566666k..k6k...",
+                "..k66kk6655555555566kk66k...",
+                "...k666655Y55555Y556666k....",
+                "...k46655YYY555YYY55664k....",
+                "...k4655YYkYY5YYkYY5464k....",
+                "....k4455YYY555YYY5544k.....",
+                "....k44455Y55355Y55444k.....",
+                "..kkk33333333333333333kkk...",
+                ".k33333333333233333333333k..",
+                "k333R22222222222222222R333k.",
+                ".k1111111R111R111R1111111k..",
+                "..kkk11111111111111111kkk...",
+                ".....kkkkkkkk1kkkkkkkk......",
+                ".............k..............",
+                "............................"
+            ]
+        },
+        f_moon: {
+            pal: {"1": "#b8bccc", "2": "#eef0f8", "3": "#ffffff", "8": "#ffb0c0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........k......k........",
+                ".......k3k....k3k.......",
+                "......k333k..k333k......",
+                "......k383k..k383k......",
+                "......k281k..k281k......",
+                "......k282k..k282k......",
+                ".....k32813kk32813k.....",
+                "......k281k..k281k......",
+                "......k281k..k281k......",
+                "......k121kkkk121k......",
+                "......k1133333331k......",
+                "......k33333333333k.....",
+                ".....k3332222222333k....",
+                "....k332222222222233k...",
+                "....k322wk2222wk2223k...",
+                "....k222kk2222kk2222k...",
+                "...k32222222222222213k..",
+                "....k288222kk2222881k...",
+                "....k122222k22222221k...",
+                "....k112222222222211k...",
+                ".....k3333322233333k....",
+                ".....k3333311133333k....",
+                ".....k1111111111111k....",
+                "......kkkkkkkkkkkkk....."
+            ]
+        },
+        f_mars: {
+            pal: {"1": "#a03224", "2": "#e05a3c", "3": "#ff9068", "4": "#7c2018", "6": "#b8402c", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........................",
+                ".........kkkkkkk........",
+                ".......kk3333333kk......",
+                "......k33w33333333k.....",
+                ".....k33w2222222333k....",
+                "....k332222222222233k...",
+                "....k322222222222223k...",
+                "...k32222222222222223k..",
+                "...k32222222222222223k..",
+                "...k222wk222222wk2221k..",
+                "...k122kk222222kk2221k..",
+                "...k122kk222222kk2211k..",
+                "....k222222262222221k...",
+                "...kk122226666622211kk..",
+                "..k331222266k662221333k.",
+                "..k3332222444442221333k.",
+                "..k2211111114111111221k.",
+                "..k2211111111111111211k.",
+                "..k221kk221kkk21kkk21k..",
+                "..k211kk211k.k11k.k11k..",
+                "..k21k.k21k..k11k.k11k..",
+                "..k11k.k11k...k1k..k1k..",
+                "..k11k.k11k...k1k..k1k..",
+                "...kk...kk.....k....k..."
+            ]
+        },
+        f_venus: {
+            pal: {"1": "#c88a30", "2": "#f4c860", "3": "#fff0b0", "5": "#e0a040", "8": "#ff9a70", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........................",
+                "........................",
+                "........................",
+                "............k...........",
+                ".........kkk3kkk........",
+                "........k3333333k.......",
+                ".......k333323333k......",
+                "......k33222222233k.....",
+                "......k32222222223k.....",
+                "....kkk22222222222kkk...",
+                "...k33322222222222333k..",
+                "..k3333222222222223333k.",
+                "..k32222wk2222wk222223k.",
+                "..k22222kk2222kk222222k.",
+                ".k322222222222222222213k",
+                "..k2228222222222282221k.",
+                "..k1222222k22k22222221k.",
+                "..k11112222kk222221111k.",
+                "...k11111222222211111k..",
+                "....kkk11111111111kkk...",
+                ".......kk1111111kk......",
+                "......k5kkkkkkkkk5k.....",
+                ".......k...k5k...k......",
+                "............k..........."
+            ]
+        },
+        f_mercury: {
+            pal: {"1": "#e0901c", "2": "#ffc83c", "3": "#fff09a", "4": "#c8502c", "5": "#ff8038", "6": "#ffb060", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "............k...........",
+                "...........k6k..........",
+                "...........k6k..........",
+                "....kk....k65k.....kk...",
+                "...k66kk..k656k.kkk66k..",
+                "...k6666kk6446kk6666k...",
+                "....k466663333366664k...",
+                "....k45433333333354k....",
+                ".....k4333222223334k....",
+                ".....k432222222223k.....",
+                "...kk63222222222223kkk..",
+                ".kk66632wk2222wk223666kk",
+                "k6666422kk2222kk22166666",
+                ".kkk44122222222222144kkk",
+                "....kk1222222222211kk...",
+                ".....k5122k22k2221k.....",
+                "....k651112kk221116k....",
+                "....k65411111111146k....",
+                "....k4444k11111k4446k...",
+                "...k644kk.k544k.kk46k...",
+                "...k6kk...k44k....kk6k..",
+                "....k.....k44k......k...",
+                "...........k4k..........",
+                "...........k4k.........."
+            ]
+        },
+        f_jupiter: {
+            pal: {"1": "#a06a44", "2": "#dca878", "3": "#f6d8b0", "5": "#b06840", "8": "#d0503c", "Y": "#ffd23c", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........kYkk............",
+                "........kYYYk...........",
+                ".........kYYYkk.........",
+                "........kkYYYYYk........",
+                ".......kYYYYYYYYk.......",
+                "........kYYYYYkk........",
+                "........kkYY3Ykkk.......",
+                ".......k333333333k......",
+                ".....kk33333233333kk....",
+                "....k333222222222333k...",
+                "....k332222222222233k...",
+                "...k32222222222222223k..",
+                "...k32552255225522553k..",
+                "...k5522wk2255wk55225k..",
+                "..k32222kk2222kk222213k.",
+                "...k22222222222222221k..",
+                "...k12222222222222221k..",
+                "...k1255225kk25588851k..",
+                "...k55125522552888885k..",
+                "....k111222222228881k...",
+                ".....kk11111211111kk....",
+                ".......k111111111k......",
+                "........kkkk1kkkk.......",
+                "............k..........."
+            ]
+        },
+        f_saturn: {
+            pal: {"1": "#b8904a", "2": "#ecc878", "3": "#fff0b8", "4": "#8a7ab0", "5": "#c0b0e4", "6": "#e8e0ff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "............k...........",
+                ".........kkk3kkk........",
+                "........k3333333k.......",
+                ".......k333323333k......",
+                "......k33222222233kkkkk.",
+                ".....k33wk2222wk2336666k",
+                ".....k32kk2222kk22366666",
+                "....kk2222222222222kk546",
+                "...k6322222kk2222213644k",
+                "..k5552222222222221555k.",
+                ".k555k122222222225555k..",
+                "k555kk1122222255555kk...",
+                "k55555555555555511k.....",
+                ".k555555555551111k......",
+                "..kkkkkkk1111111k.......",
+                ".........kkk1kkk........",
+                "............k...........",
+                "........................",
+                "........................",
+                "........................"
+            ]
+        },
+        f_uranus: {
+            pal: {"1": "#3a98a4", "2": "#7cdce0", "3": "#d0fafa", "4": "#2a7884", "5": "#4ab0bc", "6": "#4ab0bc", "8": "#ff9ab0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                ".........kkkkkkk........",
+                "......kkk3333333kkk.....",
+                ".....k3333338333333k....",
+                "...kk3333wk222223333k...",
+                "..k633222kk2222222233k..",
+                ".k666222222222k2223233k.",
+                ".k65622222222k22222223k.",
+                ".k55422222222k222222213k",
+                ".k454222222222k2222221k.",
+                ".k4442222wk22222222211k.",
+                "..k411222kk2222223211k..",
+                "...kk111122282221111k...",
+                ".....k1111111111111k....",
+                "......kkk1111111kkk.....",
+                ".........kkkkkkk........",
+                "........................"
+            ]
+        },
+        f_neptune: {
+            pal: {"1": "#2848b0", "2": "#4a7cf0", "3": "#9cc4ff", "4": "#6090e8", "5": "#a0c8ff", "6": "#d8ecff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................k.......",
+                "..............kk3k......",
+                ".............k333k......",
+                "............k333k.......",
+                "........kkkk3321k.......",
+                "......kk33333211k.......",
+                ".....k333333111k........",
+                "....k33322221113k.......",
+                "...k3322222222233k......",
+                "...k3222222222223k......",
+                "..k322222222222223k.....",
+                "..k32wk2222wk22223k.....",
+                "..k22kk2222kk22221k...k.",
+                "..k122222222222221k..k6k",
+                "..k122222222222211k.k66k",
+                "...k1222kk2222221k.k664k",
+                "...k1122kk2222211kk664k.",
+                "....k11122222111666654k.",
+                ".....k1111111116666554k.",
+                "......kk11111555555444k.",
+                ".......k6444555554444k..",
+                ".......k64444444444kk...",
+                "........kkkk44444kk.....",
+                "............kkkkk......."
+            ]
+        },
+        f_pluto: {
+            pal: {"1": "#b88a94", "2": "#f2d0d0", "3": "#fff0ec", "5": "#a07080", "8": "#ff8aa0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........................",
+                "........................",
+                "........................",
+                "......kkkk....kkkk......",
+                ".....k3333k..k3333k.....",
+                "....k3w3333kk333333k....",
+                "...k3w22223333222233k...",
+                "..k332222223322222233k..",
+                "..k322222222222222223k..",
+                "..k2222wk22222wk22221k..",
+                "..k2222kk22222kk22222k..",
+                ".k31222222222222222213k.",
+                "..k118222222222222811k..",
+                "...k112222k22k222211k...",
+                "....k122222kk222211k....",
+                ".....k122222222211k.....",
+                ".....k11222222221k......",
+                "......k1122222211k......",
+                ".......k11222211k.......",
+                "........k112211k........",
+                "........kk1111kk........",
+                ".......k5kk11kk5k.......",
+                ".......k5k.kk.k5k.......",
+                "........k......k........"
+            ]
+        },
+        i_moon1: {
+            pal: {"1": "#6a6e7c", "2": "#a0a6b4", "3": "#d4d8e2", "k": "#1a1424"},
+            rows: [
+                "................",
+                "................",
+                ".........kkk....",
+                "......kkk333k...",
+                ".....k3333333k..",
+                "....k33332223k..",
+                "....k322221223k.",
+                "...k3221222223k.",
+                "...k32222222223k",
+                "..k322222222213k",
+                "..k32222212221k.",
+                "...k1212222211k.",
+                "...k111111111k..",
+                "....k11111111k..",
+                ".....kkkkkkkk...",
+                "................"
+            ]
+        },
+        i_moon2: {
+            pal: {"1": "#7ab0d8", "2": "#b4dcf4", "3": "#f0fbff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........k.......",
+                ".......k3k......",
+                "......k333k.....",
+                "......k3333k....",
+                ".....k333w33k...",
+                "....k33332233k..",
+                "...k333332223k..",
+                "...k333332221k..",
+                "..k3333332w11k..",
+                "..k333333221k...",
+                "...k33333221k...",
+                "...k33333221k...",
+                "....k3333111k...",
+                "....k3333111k...",
+                ".....k331kkk....",
+                "......kkk......."
+            ]
+        },
+        i_mars1: {
+            pal: {"1": "#8a3420", "2": "#c85a34", "3": "#f08c5a", "k": "#1a1424"},
+            rows: [
+                "................",
+                "................",
+                ".........kkk....",
+                "......kkk333k...",
+                ".....k3333333k..",
+                "....k33332223k..",
+                "....k322221223k.",
+                "...k3221222223k.",
+                "...k32222222223k",
+                "..k322222222213k",
+                "..k32222212221k.",
+                "...k1212222211k.",
+                "...k111111111k..",
+                "....k11111111k..",
+                ".....kkkkkkkk...",
+                "................"
+            ]
+        },
+        i_mars2: {
+            pal: {"1": "#5a3024", "4": "#2c5a94", "5": "#4a8cd0", "6": "#94c4f0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                ".kkkkkkkkkkkkkk.",
+                "kwwwwwwwwwwwwwwk",
+                "kwwwwwwwwwwwwwwk",
+                "kww6666666666wwk",
+                "kww6666666666wwk",
+                "kww5555555554wwk",
+                "kww5555ww5554wwk",
+                "kww5555ww5554wwk",
+                "kww1114444444wwk",
+                "kww1111111111wwk",
+                "kwwwwwwwwwwwwwwk",
+                "kwwwwwwwwwwwwwwk",
+                "kwwwwwwwwwwwwwwk",
+                ".kkkkkkkkkkkkkk.",
+                "................"
+            ]
+        },
+        i_venus1: {
+            pal: {"1": "#5a4038", "2": "#8a665a", "3": "#b48c7c", "Y": "#ffd23c", "k": "#1a1424"},
+            rows: [
+                "................",
+                "................",
+                ".........kkk....",
+                "......kkk333k...",
+                ".....k3333333k..",
+                "....k33332223k..",
+                "....k322221223k.",
+                "...k3221222223k.",
+                "...k32Y2Y2Y2223k",
+                "..k3222Y2Y2Y213k",
+                "..k32222212221k.",
+                "...k1212222211k.",
+                "...k111111111k..",
+                "....k11111111k..",
+                ".....kkkkkkkk...",
+                "................"
+            ]
+        },
+        i_venus2: {
+            pal: {"4": "#a89a1c", "5": "#e4d83c", "6": "#fbf6a0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                ".......kk.......",
+                "......k66k......",
+                "......k66k......",
+                ".....k6556k.....",
+                ".....k6556k.....",
+                "....k655556k....",
+                "....k655556k....",
+                "...k65555556k...",
+                "...k65w55556k...",
+                "...k5w555555k...",
+                "..k6555555546k..",
+                "...k45555554k...",
+                "...k44555544k...",
+                "....k444444k....",
+                ".....k4444k.....",
+                "......kkkk......"
+            ]
+        },
+        i_merc1: {
+            pal: {"1": "#4c5264", "2": "#8890a4", "3": "#c4ccdc", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                "................",
+                ".....kkkkkk.....",
+                "....k333333k....",
+                "...k33w33333k...",
+                "..k33w2222233k..",
+                ".k332w22222233k.",
+                ".k322222222223k.",
+                ".k222222222221k.",
+                ".k122222221221k.",
+                ".k112212222211k.",
+                "..k1122221211k..",
+                "...k11111111k...",
+                "....k111111k....",
+                ".....kkkkkk.....",
+                "................"
+            ]
+        },
+        i_merc2: {
+            pal: {"4": "#4a7cc0", "5": "#88b8ec", "6": "#d4ecff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "........k.......",
+                ".......k6k......",
+                "......k666k.....",
+                "......k6666k....",
+                ".....k666w66k...",
+                "....k66665566k..",
+                "...k666665556k..",
+                "...k666665554k..",
+                "..k6666665w44k..",
+                "..k666666554k...",
+                "...k66666554k...",
+                "...k66666554k...",
+                "....k6666444k...",
+                "....k6666444k...",
+                ".....k664kkk....",
+                "......kkk......."
+            ]
+        },
+        i_jup1: {
+            pal: {"5": "#e87850", "G": "#5a7894", "k": "#1a1424", "t": "#8a5a34", "w": "#ffffff"},
+            rows: [
+                ".....kkkkkkk....",
+                "....ktttttttk...",
+                "....ktttttttk...",
+                "....ktttttttk...",
+                "...kkkkkkkkkkk..",
+                "..kGGGGGGGGGGGk.",
+                "..kGwGGGGGGGGGk.",
+                "..kGwGG555GGGGk.",
+                "..kGGG5GGG5GGGk.",
+                "..kGG5G55G5GGGk.",
+                "..kGGG5GGG5GGGk.",
+                "..kGGGG555GGGGk.",
+                "..kGGGGGGGGGGGk.",
+                "..kGGGGGGGGGGGk.",
+                "..kGGGGGGGGGGGk.",
+                "...kkkkkkkkkkk.."
+            ]
+        },
+        i_jup2: {
+            pal: {"G": "#5a7894", "Y": "#ffd23c", "k": "#1a1424", "t": "#8a5a34", "w": "#ffffff"},
+            rows: [
+                ".....kkkkkkk....",
+                "....ktttttttk...",
+                "....ktttttttk...",
+                "....ktttttttk...",
+                "...kkkkkkkkkkk..",
+                "..kGGGGGGGGGGGk.",
+                "..kGwGGGGYGGGGk.",
+                "..kGwGGGYGGGGGk.",
+                "..kGGGGYYGGGGGk.",
+                "..kGGGGYYYGGGGk.",
+                "..kGGGGGYGGGGGk.",
+                "..kGGGGYGGGGGGk.",
+                "..kGGGYGGGGGGGk.",
+                "..kGGGGGGGGGGGk.",
+                "..kGGGGGGGGGGGk.",
+                "...kkkkkkkkkkk.."
+            ]
+        },
+        i_sat1: {
+            pal: {"4": "#a8a0c0", "5": "#dcd4ec", "6": "#ffffff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "...kkkkkkkkkk...",
+                "..k666666666wk..",
+                ".kw66kkkkkk666k.",
+                "k665kkkkkkkk566k",
+                "k6555kkkkkk5556k",
+                "k44555555555544k",
+                ".k44w444444444k.",
+                "..k4444444w44k..",
+                "...kkkkkkkkkk...",
+                "................",
+                "................"
+            ]
+        },
+        i_sat2: {
+            pal: {"1": "#b0843c", "2": "#e4bc68", "3": "#fff0b4", "4": "#7c5c2c", "5": "#b8904a", "6": "#c8a45c", "k": "#1a1424"},
+            rows: [
+                "................",
+                "....kkkkkkkk....",
+                "...k33333333k...",
+                "..k3333333333k..",
+                "..k3222222223k..",
+                ".k322266662223k.",
+                "k33226666662233k",
+                "k32226555562223k",
+                "3122645555462213",
+                "k12224444442211k",
+                ".k122244442221k.",
+                ".k112222222211k.",
+                "..k1111111111k..",
+                "...k11111111k...",
+                "....kkkkkkkk....",
+                "................"
+            ]
+        },
+        i_ura1: {
+            pal: {"4": "#6a9a4c", "5": "#a8d078", "6": "#dcf4b4", "k": "#1a1424"},
+            rows: [
+                ".......k5k......",
+                "...k....k5k.....",
+                "..k5k..k5k..k...",
+                "...k5k.kk6kk5k..",
+                "..k5k.k66666k5k.",
+                "...kkk6665666k..",
+                "..kk666555556k..",
+                ".k666655555556k.",
+                ".k6655555555566k",
+                "k65555555555556k",
+                ".k44555444555546",
+                ".k4444444444544k",
+                "..kk444kkk44444k",
+                "....kkk...kk4kk.",
+                "............k...",
+                "................"
+            ]
+        },
+        i_ura2: {
+            pal: {"1": "#3a98a4", "2": "#7cdce0", "3": "#d0fafa", "4": "#a84a60", "5": "#ec7c94", "6": "#ffb4c4", "d": "#5a5f70", "k": "#1a1424"},
+            rows: [
+                "................",
+                "........kk......",
+                ".......k66kk....",
+                "......k36666k...",
+                "....kk335566k...",
+                "...k33325554k...",
+                "..k333225554kkk.",
+                ".k332222555ddddk",
+                "k3312222555ddddk",
+                ".k1112225554kkk.",
+                "..kk11225554k...",
+                "....k1115544k...",
+                ".....k114444k...",
+                "......kk44kk....",
+                "........kk......",
+                "................"
+            ]
+        },
+        i_nep1: {
+            pal: {"4": "#6cb4d8", "5": "#b8ecff", "6": "#f2fdff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                "................",
+                "....kkkkkkkk....",
+                "...k66666666k...",
+                "..k66ww666666k..",
+                ".k66w555555566k.",
+                "k64444444444446k",
+                ".k455554555544k.",
+                ".k44555455544k..",
+                "..k445545544k...",
+                "...k4554554k....",
+                "....k455544k....",
+                "....k44544k.....",
+                ".....k444k......",
+                "......k4k.......",
+                ".......k........"
+            ]
+        },
+        i_nep2: {
+            pal: {"1": "#3c6cd8", "2": "#78a8ff", "3": "#c0dcff", "k": "#1a1424"},
+            rows: [
+                "..........k.....",
+                "........kk2k....",
+                ".......k22k2k...",
+                "........kkkk2k..",
+                ".kkkkkkkkk22k...",
+                "k222222222kk....",
+                ".kkkkkkkkk......",
+                ".kkkkkkkkkkkkkk.",
+                "k33333333333333k",
+                "k33333333333333k",
+                ".kkkkkkkkkkkk223",
+                "...kkkkkk...k213",
+                "..k222222k.k311k",
+                "...kkkkkk..k31k.",
+                "............kk..",
+                "................"
+            ]
+        },
+        i_plu1: {
+            pal: {"4": "#c08a94", "5": "#f4d4d0", "6": "#fff4ee", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                "................",
+                "...kkkk..kkkk...",
+                "..k6w66kk6666k..",
+                ".k6w6666666666k.",
+                "k66555566555566k",
+                "k65555555555556k",
+                "k45555555555554k",
+                "k44555555555544k",
+                ".k445555555544k.",
+                "..k4455555544k..",
+                "...k44555544k...",
+                "....k445544k....",
+                ".....k4444k.....",
+                "......k44k......",
+                ".......kk......."
+            ]
+        },
+        i_plu2: {
+            pal: {"1": "#a87820", "2": "#e8b83c", "3": "#ffe890", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "................",
+                "................",
+                ".kkkkkkkkkkkkkk.",
+                "k33333333333333k",
+                "k3w3333333333w3k",
+                "k22222222222221k",
+                "k22211111111221k",
+                "k22222222222221k",
+                "k22222222222221k",
+                "k22211111122221k",
+                "k22222222222221k",
+                "k1w1111111111w1k",
+                "k11111111111111k",
+                ".kkkkkkkkkkkkkk.",
+                "................",
+                "................"
+            ]
+        },
+        i_comet: {
+            pal: {"1": "#5a88b0", "2": "#a4d4f0", "3": "#eefaff", "4": "#3c6cb0", "5": "#78b0f0", "6": "#c4e4ff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                ".kkkk...........",
+                "k6666k..........",
+                "k66666k.........",
+                "k455566kk.......",
+                "k44555666k......",
+                ".k44555666k.....",
+                "..k45555566k....",
+                "...k45555533kk..",
+                "...k4455333333k.",
+                "....k4453w2233k.",
+                ".....k432222223k",
+                "......k32222213k",
+                ".......k112211k.",
+                ".......k111111k.",
+                "........kk11kk..",
+                "..........kk...."
+            ]
+        },
+        i_itokawa: {
+            pal: {"1": "#6c5c4c", "2": "#a4907c", "3": "#d0c0ac", "k": "#1a1424"},
+            rows: [
+                "................",
+                "................",
+                "................",
+                "..........kkk...",
+                ".........k333k..",
+                "...kkkkkk33333k.",
+                "..k333333321233k",
+                ".k3333333222223k",
+                ".k3212222122211k",
+                ".k222222111111k.",
+                ".k1222211k111k..",
+                ".k1111111kkkk...",
+                "..k11111k.......",
+                "...kkkkk........",
+                "................",
+                "................"
+            ]
+        },
+        i_voyager: {
+            pal: {"1": "#a87410", "2": "#ecb42c", "3": "#ffe88c", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                ".....kkkkkk.....",
+                "....k333333k....",
+                "...k33333333k...",
+                "..k3ww2332233k..",
+                ".k332333333233k.",
+                "k33w33322333233k",
+                "k32232222223223k",
+                "k223222kk222321k",
+                "k223222kk221321k",
+                "k12212222221221k",
+                "k11211122111211k",
+                ".k112111111211k.",
+                "..k1122112211k..",
+                "...k11111111k...",
+                "....k111111k....",
+                ".....kkkkkk....."
+            ]
+        },
+        coin: {
+            pal: {"L": "#fff3a8", "Y": "#ffd23c", "o": "#d99a1c"},
+            rows: [
+                ".....L......",
+                ".....L......",
+                "....LYL.....",
+                "....LYL.....",
+                "LLLLYYYLLLLL",
+                ".LLLYYYLLLL.",
+                "..oYYYYYoo..",
+                "...YYYYYo...",
+                "...YYooYo...",
+                "..Loooooo...",
+                "..Loo..ooL..",
+                "..o......L.."
+            ]
+        },
+        can: {
+            pal: {"1": "#2c7a3c", "2": "#4cb85c", "3": "#94e494", "Y": "#ffd23c", "g": "#9aa2b4", "k": "#1a1424"},
+            rows: [
+                "..kgggggk...",
+                "..kgggggk...",
+                ".kkgggggkkk.",
+                "k3333333333k",
+                "k33333Y3333k",
+                "k2222Y22221k",
+                "k222Y222221k",
+                "k2222YYY221k",
+                "k22222Y2221k",
+                "k2222Y22221k",
+                "k222Y222221k",
+                "k1111111111k",
+                "k1111111111k",
+                ".kkkkkkkkkk."
+            ]
+        },
+        heart: {
+            pal: {"1": "#b02838", "2": "#f04858", "3": "#ff98a0", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "............",
+                "..kkk..kkk..",
+                ".k333kk333k.",
+                "k3w33333333k",
+                "k3222332223k",
+                "312222222213",
+                "k1222222211k",
+                ".k12222211k.",
+                ".k1122221k..",
+                "..k112211k..",
+                "...k1111k...",
+                "....k11k....",
+                ".....kk....."
+            ]
+        },
+        gem: {
+            pal: {"1": "#2c8ab0", "2": "#5cd8f4", "3": "#d4faff", "k": "#1a1424", "w": "#ffffff"},
+            rows: [
+                "....k3k.....",
+                "...k333k....",
+                "..k33233k...",
+                ".k33w2233k..",
+                "k33w222233k.",
+                "33222222233k",
+                "k122222211k.",
+                ".k1222211k..",
+                ".k112221k...",
+                "..k11211k...",
+                "...k111k....",
+                "....k1k.....",
+                ".....k......"
+            ]
+        }
+    };
+</script>
+
+<script>
+    // =====================================================
+    //  1. きほんの せってい（すうじを かえると なんいどが かわる）
+    // =====================================================
+    const PUSH = 0.052;            // エンジンの つよさ
+    const SPACE_DRAG = 0.984;      // うちゅうでの すべりやすさ（1に ちかいほど とまらない）
+    const SPACE_FUEL = 0.13;       // うちゅうで 1コマに つかう ねんりょう
+    const LAND_FUEL = 0.018;       // ほしの うえで 1コマに つかう ねんりょう
+    const HARD_HIT = 1.25;         // これより はやく ぶつかると ダメージ
+    const SHIP_R = 8;
+    const SPACE_W = 12600;
+    const SPACE_H = 380;
+    const LAND_W = 1600;
+    const LAND_H = 480;
+    const CELL = 2;                // じめんの こまかさ
+    const EARTH_X = 2200;
+
+    // ほし。grav は じゅうりょく [よこ, たて]。drag は くうきの おもさ
+    const PLANETS = [
+        { id: "mercury", name: "すいせい", x: 760, y: 130, r: 17, tier: 3, kind: "ground", grav: [0, 0.016], drag: 0.975, heat: "sun",
+          sky: ["#07060c", "#0c0a14", "#141020"], soil: ["#6c6a72", "#8f8d96", "#bcb9c2", "#3c3a44"], hill: "#24222c",
+          gtext: "ちきゅうの はんぶんより よわい", fact: "たいように いちばん ちかい わくせい。ひなたは やけどするほど あつく、ひかげは とても さむい。",
+          warn: "ひなたに いると あつくなる。ひかげや どうくつに かくれよう",
+          items: ["merc1", "merc2"], friend: "mercury" },
+        { id: "venus", name: "きんせい", x: 1450, y: -120, r: 27, tier: 2, kind: "ground", grav: [0, 0.022], drag: 0.96, heat: "low",
+          sky: ["#8a5a1c", "#b8802c", "#dca848"], soil: ["#7a4a2c", "#a0683c", "#cc9254", "#4a2a1c"], hill: "#a06a28",
+          gtext: "ちきゅうと だいたい おなじ", fact: "ぶあつい くもに つつまれた、たいようけいで いちばん あつい わくせい。",
+          warn: "したに いくほど あつい！ うえに もどって ひやそう",
+          items: ["venus1", "venus2"], friend: "venus" },
+        { id: "moon", name: "つき", x: 2440, y: -110, r: 13, tier: 1, kind: "ground", grav: [0, 0.007], drag: 0.978,
+          sky: ["#05060f", "#080a18", "#0e1226"], soil: ["#7c8090", "#a2a6b4", "#d0d4de", "#484c5c"], hill: "#262a3a",
+          gtext: "ちきゅうの 6ぶんの1", fact: "ちきゅうの まわりを まわる えいせい。にんげんが おりたった ことの ある、ちきゅういがいで ただ ひとつの ほし。",
+          warn: "そっと とぼう。はやく ぶつかると ダメージ！",
+          items: ["moon1", "moon2"], friend: "moon" },
+        { id: "mars", name: "かせい", x: 3200, y: 90, r: 21, tier: 2, kind: "ground", grav: [0, 0.015], drag: 0.975, wind: "dust",
+          sky: ["#5a3226", "#8a4e34", "#c08054"], soil: ["#8c3c22", "#b45432", "#dc7e4c", "#521e14"], hill: "#7a3c28",
+          gtext: "ちきゅうの はんぶんより よわい", fact: "てつが さびて あかい ほし。たいようけいの わくせいで いちばん たかい やまが ある。",
+          warn: "すなあらしが くると ながされる！",
+          items: ["mars1", "mars2"], friend: "mars" },
+        { id: "jupiter", name: "もくせい", x: 5250, y: -40, r: 64, tier: 4, kind: "gas", grav: [0, 0.032], drag: 0.975, bolt: true,
+          sky: ["#6a3c28", "#a8704c", "#e0b088"], soil: ["#a06a44", "#c89068", "#f0c8a0", "#70442c"], hill: "#c08a60",
+          gtext: "ちきゅうの 2ばいより つよい！", fact: "たいようけいで いちばん おおきい わくせい。ガスで できていて、じめんが ない。",
+          warn: "おもくて しずんでいく！ かみなりにも ちゅうい",
+          items: ["jup1", "jup2"], friend: "jupiter" },
+        { id: "saturn", name: "どせい", x: 6500, y: 110, r: 50, tier: 5, kind: "ring", grav: [0, 0.006], drag: 0.98,
+          sky: ["#0a0818", "#181430", "#302850"], soil: ["#9088a8", "#b8b0cc", "#ece6fa", "#5c5474"], hill: "#4a4068",
+          gtext: "ちきゅうと だいたい おなじ", fact: "りっぱな わを もつ わくせい。わは こおりの つぶの あつまり。",
+          warn: "わの なかは こおりだらけ！ よけるか ビームで こわそう",
+          items: ["sat1", "sat2"], friend: "saturn" },
+        { id: "uranus", name: "てんのうせい", x: 7850, y: -100, r: 38, tier: 6, kind: "pillar", grav: [0.02, 0], drag: 0.975,
+          sky: ["#1c5a68", "#348a98", "#74c8d0"], soil: ["#3c8c9c", "#66b8c4", "#b4ecf0", "#1c5464"], hill: "#2c7484",
+          gtext: "ちきゅうより すこし よわい", fact: "よこに ごろんと たおれたまま、たいようを まわっている わくせい。",
+          warn: "このゲームでは じゅうりょくが よこむき！ みぎに おちていくぞ",
+          items: ["ura1", "ura2"], friend: "uranus" },
+        { id: "neptune", name: "かいおうせい", x: 9200, y: 100, r: 37, tier: 7, kind: "island", grav: [0, 0.018], drag: 0.975, wind: "gale",
+          sky: ["#0c1c58", "#1c3a94", "#3c68cc"], soil: ["#4c70c0", "#7ca0e4", "#c4dcff", "#20387c"], hill: "#1c3480",
+          gtext: "ちきゅうより すこし つよい", fact: "たいようから いちばん とおい わくせい。ものすごい かぜが ふいている。",
+          warn: "とっぷうで とばされる！ しまの かげに かくれよう",
+          items: ["nep1", "nep2"], friend: "neptune" },
+        { id: "pluto", name: "めいおうせい", x: 10500, y: -60, r: 12, tier: 8, kind: "ground", grav: [0, 0.005], drag: 0.98, dark: true, geyser: true,
+          sky: ["#040408", "#08080f", "#0e0e1a"], soil: ["#9c8088", "#c4a8ac", "#f0dcdc", "#54424c"], hill: "#1c1a24",
+          gtext: "ちきゅうの 16ぶんの1", fact: "とおくて くらくて さむい「じゅんわくせい」。ハートの もようが ある。",
+          warn: "まっくらだ！ じめんから ふきだす ガスにも ちゅうい",
+          items: ["plu1", "plu2"], friend: "pluto" }
+    ];
+    const HOLE_X = 11900;
+
+    const ITEMS = {
+        moon1: ["つきの いし", "アポロの うちゅうひこうしも もちかえった。"],
+        moon2: ["つきの こおり", "ひが ぜんぜん あたらない クレーターの そこに かくれている。"],
+        mars1: ["さびた いし", "かせいが あかいのは、てつが さびているから。"],
+        mars2: ["あおい ゆうやけの しゃしん", "かせいの ゆうやけは あかくなくて、あおい！"],
+        venus1: ["あつあつの いし", "きんせいの じめんは やく460ど。なまりも とける。"],
+        venus2: ["りゅうさんの しずく", "きんせいの くもは みずじゃなくて、りゅうさんで できている。"],
+        merc1: ["てつの かたまり", "すいせいの なかには、とても おおきな てつの たまが ある。"],
+        merc2: ["ひかげの こおり", "たいように いちばん ちかいのに、ずっと ひかげの ばしょには こおりが ある。"],
+        jup1: ["だいせきはんの うず", "ちきゅうより おおきな あらし。むかしから ずっと まわっている。"],
+        jup2: ["いなずまの ビン", "もくせいの くもの なかでも、かみなりが ひかっている。"],
+        sat1: ["わっかの こおり", "どせいの わは、かぞえきれない こおりの つぶで できている。"],
+        sat2: ["ろっかくけいの くも", "どせいの きたの はてには、ろっかくけいの くもの うずが ある。"],
+        ura1: ["くさい くも", "たまごが くさったような においの ガスが まじっている。"],
+        ura2: ["よこだおしの コマ", "むかし おおきな ほしが ぶつかって、たおれたと かんがえられている。"],
+        nep1: ["ダイヤの しずく", "ふかい ところでは、ダイヤの あめが ふっているかも しれない。"],
+        nep2: ["すごい かぜ", "たいようけいの わくせいで いちばん はやい かぜが ふく。"],
+        plu1: ["ハートの こおり", "ハートの かたちの、ひろい こおりの へいげんが ある。"],
+        plu2: ["じゅんわくせいの めいばん", "2006ねんに「わくせい」から「じゅんわくせい」に かわった。"],
+        comet: ["ほうきぼしの しっぽ", "こおりと ちりの かたまり。たいように ちかづくと しっぽが のびる。"],
+        itokawa: ["イトカワの すな", "にほんの「はやぶさ」が 2010ねんに ちきゅうへ とどけた。"],
+        voyager: ["ボイジャーの レコード", "1977ねんに とびたった たんさきが はこぶ、きんの レコード。ちきゅうの おとが はいっている。"]
+    };
+    const EXTRA = ["comet", "itokawa", "voyager"];
+
+    // ほしで まっている なかま（このゲームだけの いきもの）
+    const FRIENDS = {
+        moon: ["モチタ", "ダメージの あと、ながく むてき"],
+        mars: ["タコすけ", "ビームが つよくなる"],
+        venus: ["モワモワ", "あつさに つよくなる"],
+        mercury: ["ピカリン", "ねんりょうが すこしずつ ふえる"],
+        jupiter: ["ゴロぞう", "ブーストが はやく たまる"],
+        saturn: ["ワッカ", "しゅっぱつの たびに バリア 1まい"],
+        uranus: ["コロリン", "かぜや じゅうりょくに つよくなる"],
+        neptune: ["ヒューイ", "エンジンが もっと はやくなる"],
+        pluto: ["ハートン", "ハートが 1つ ふえる"]
+    };
+
+    const SHOP = {
+        tank:    { name: "ねんりょうタンク", note: "もっと とおくまで いける",           price: [80, 350, 1050, 2300, 4200], power: [100, 150, 210, 290, 380, 480] },
+        engine:  { name: "エンジン",         note: "はやく なって、ねんりょうも ながもち", price: [100, 450, 1250, 2700, 4800], power: [1, 1.14, 1.28, 1.42, 1.56, 1.7] },
+        boost:   { name: "ブースト",         note: "ブーストが ながく つづく",           price: [70, 300, 900, 2000, 3600], power: [45, 80, 120, 170, 230, 300] },
+        shield:  { name: "シールド",         note: "ハートが ふえる",                   price: [120, 550, 1600, 3400],      power: [3, 4, 5, 6, 7] },
+        beam:    { name: "ビーム",           note: "れんしゃが はやく、かずも ふえる",   price: [100, 500, 1700],            power: [[22, 1], [16, 1], [16, 2], [12, 3]] },
+        catcher: { name: "キャッチャー",     note: "とおくの ものも すいよせる",         price: [90, 450, 1400],             power: [38, 52, 68, 88] }
+    };
+
+    function planet(id) {
+        return PLANETS.find(function (p) { return p.id === id; });
+    }
+
+    // =====================================================
+    //  2. ドット絵を がぞうに する
+    // =====================================================
+    function makeSprite(rows, pal) {
+        const c = document.createElement("canvas");
+        c.width = rows[0].length;
+        c.height = rows.length;
+        const g = c.getContext("2d");
+        for (let y = 0; y < rows.length; y++) {
+            for (let x = 0; x < rows[y].length; x++) {
+                const color = pal[rows[y][x]];
+                if (color !== undefined) {
+                    g.fillStyle = color;
+                    g.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+        return c;
+    }
+
+    const SPR = {};
+    for (const key in SPACE_DOTS) {
+        SPR[key] = makeSprite(SPACE_DOTS[key].rows, SPACE_DOTS[key].pal);
+    }
+
+    // プレーヤーごとに うちゅうせんの いろを かえる。4つめは ぜんぶ あつめた ごほうびの きんいろ
+    const PAINT = [
+        {},
+        { "4": "#2c7a3c", "5": "#54b860", "6": "#a0e89c" },
+        { "4": "#9a5a10", "5": "#ee9a34", "6": "#ffcf80" },
+        { "1": "#a87410", "2": "#ecb42c", "3": "#fff0a0" }
+    ];
+    const SHIPS = PAINT.map(function (paint) {
+        return ["ship1", "ship2", "ship3"].map(function (key) {
+            return makeSprite(SPACE_DOTS[key].rows, Object.assign({}, SPACE_DOTS[key].pal, paint));
+        });
+    });
+
+    // きちに いる こども
+    const KID = makeSprite([
+        "................", "....kkkkkkkk....", "...kwwwwwwwwk...", "..kwwggggggwwk..", "..kwghhhhhhgwk..", "..kwhhhhhhhhwk..",
+        "..kwskssssksk...", "..kwscssssckk...", "...kwssrrsswk...", "....kwwwwwwk....", "...kwwwwwwwwk...", "..kwwwRRwBwwwk..",
+        "...kwwwwwwwwk...", "...kwwwwwwwwk...", "...kwwk..kwwk...", "...kggk..kggk..."
+    ], { k: "#1a1424", w: "#f4f7ff", g: "#9aa2b4", h: "#3b2a1e", s: "#f7d9bd", c: "#f2a08c", r: "#b8433c", R: "#e0503e", B: "#4aa8e8" });
+
+    function rnd(n) { return Math.floor(Math.random() * n); }
+    function range(a, b) { return a + Math.random() * (b - a); }
+
+    // いわ（でこぼこの まる）
+    function makeRock(r, colors) {
+        const c = document.createElement("canvas");
+        const size = r * 2 + 3;
+        c.width = size;
+        c.height = size;
+        const g = c.getContext("2d");
+        const a = range(0, 6), b = range(0, 6);
+        const edge = function (t) { return r * (0.86 + 0.09 * Math.sin(t * 3 + a) + 0.07 * Math.sin(t * 5 + b)); };
+        const holes = [];
+        for (let i = 0; i < r / 2.5; i++) { holes.push([range(-r * 0.6, r * 0.6), range(-r * 0.6, r * 0.6), range(1, r * 0.28)]); }
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - r - 1, dy = y - r - 1;
+                const d = Math.hypot(dx, dy), e = edge(Math.atan2(dy, dx));
+                if (d > e) { continue; }
+                let color = colors[1];
+                const lit = (dx * 0.8 + dy * 0.6) / r;
+                if (lit < -0.42) { color = colors[2]; }
+                if (lit > 0.38) { color = colors[0]; }
+                for (let i = 0; i < holes.length; i++) {
+                    const h = Math.hypot(dx - holes[i][0], dy - holes[i][1]);
+                    if (h < holes[i][2]) { color = (dx - holes[i][0] + dy - holes[i][1] < 0) ? colors[0] : colors[1]; }
+                }
+                if (d > e - 1.1) { color = colors[3]; }
+                g.fillStyle = color;
+                g.fillRect(x, y, 1, 1);
+            }
+        }
+        return c;
+    }
+    const ROCK_IMG = { stone: { 12: [], 6: [] }, ice: { 12: [], 6: [] } };
+    for (let i = 0; i < 5; i++) {
+        [12, 6].forEach(function (r) {
+            ROCK_IMG.stone[r].push(makeRock(r, ["#5c4c40", "#86725e", "#b8a48a", "#2c221c"]));
+            ROCK_IMG.ice[r].push(makeRock(r, ["#7a94b8", "#acc8e4", "#eefaff", "#34486c"]));
+        });
+    }
+
+    // =====================================================
+    //  3. わくせいの たま（くるくる まわる）
+    // =====================================================
+    function hash(x, y, z) {
+        let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function noise(x, y, z) {
+        const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+        let u = x - X, v = y - Y, w = z - Z;
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+        return mix(
+            mix(mix(hash(X, Y, Z), hash(X + 1, Y, Z), u), mix(hash(X, Y + 1, Z), hash(X + 1, Y + 1, Z), u), v),
+            mix(mix(hash(X, Y, Z + 1), hash(X + 1, Y, Z + 1), u), mix(hash(X, Y + 1, Z + 1), hash(X + 1, Y + 1, Z + 1), u), v), w);
+    }
+    function noise2(x, y, z) { return noise(x, y, z) * 0.65 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.35; }
+
+    // ほしの もよう。x,y,z は たまの ひょうめんの ばしょ
+    const SKIN = {
+        sun: function (x, y, z) { const n = noise2(x * 5, y * 5, z * 5); return n > 0.62 ? "#fff6b0" : (n > 0.45 ? "#ffd040" : "#ff9a28"); },
+        mercury: function (x, y, z) { const n = noise2(x * 5, y * 5, z * 5 + 3); return n > 0.62 ? "#c8c4c8" : (n > 0.42 ? "#9a969c" : "#706c74"); },
+        venus: function (x, y, z) { const n = noise2(x * 2 + y * 3, y * 7, z * 2); return n > 0.6 ? "#fff0b8" : (n > 0.42 ? "#f0c868" : "#d49a40"); },
+        earth: function (x, y, z) {
+            if (noise2(x * 3 + 9, y * 6, z * 3) > 0.64) { return "#ffffff"; }
+            if (Math.abs(y) > 0.88) { return "#eef8ff"; }
+            const n = noise2(x * 2.1 + 4, y * 2.1, z * 2.1 + 7);
+            return n > 0.66 ? "#b8a860" : (n > 0.55 ? "#4cae58" : "#2f7ad8");
+        },
+        moon: function (x, y, z) { const n = noise2(x * 3.5, y * 3.5 + 5, z * 3.5); return n > 0.6 ? "#eceef4" : (n > 0.44 ? "#bfc3d0" : "#8f94a6"); },
+        mars: function (x, y, z) { if (y < -0.86) { return "#ffffff"; } const n = noise2(x * 3, y * 3 + 2, z * 3); return n > 0.58 ? "#f09058" : (n > 0.42 ? "#d4643a" : "#9c4028"); },
+        jupiter: function (x, y, z) {
+            if (Math.pow((x - 0.2) / 0.34, 2) + Math.pow((y - 0.36) / 0.15, 2) < 1 && z > 0) { return "#d0503a"; }
+            const n = Math.sin(y * 13 + noise(x * 4, y * 10, z * 4) * 1.6);
+            return n > 0.45 ? "#f8e4c4" : (n > -0.2 ? "#e0b48c" : "#b47a54");
+        },
+        saturn: function (x, y, z) { const n = Math.sin(y * 11 + noise(x * 2, y * 5, z * 2)); return n > 0.4 ? "#fff0c0" : (n > -0.4 ? "#ecd088" : "#ccaa60"); },
+        uranus: function (x, y, z) { const n = Math.sin(x * 6 + noise(x * 2, y * 2, z * 2)); return n > 0.5 ? "#c8f6f4" : "#92e0e4"; },
+        neptune: function (x, y, z) { const n = Math.sin(y * 8 + noise(x * 3, y * 6, z * 3) * 2); return n > 0.7 ? "#a8ccff" : (n > -0.3 ? "#4878ec" : "#2c50c0"); },
+        pluto: function (x, y, z) {
+            const hx = x * 2.4, hy = -(y - 0.1) * 2.4;
+            if (z > 0 && Math.pow(hx * hx + hy * hy - 0.5, 3) - hx * hx * hy * hy * hy < 0) { return "#fff4ec"; }
+            const n = noise2(x * 3, y * 3, z * 3 + 8);
+            return n > 0.5 ? "#d4b49c" : "#9c7060";
+        }
+    };
+
+    function rgb(hex) {
+        return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+    }
+    // ドットを ちらして いろの さかいめを なめらかに みせる ための ひょう
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+    function makeBall(id, r) {
+        const TW = Math.max(48, r * 5), TH = Math.max(24, r * 2);
+        const tex = [];
+        for (let v = 0; v < TH; v++) {
+            const lat = (v / (TH - 1) - 0.5) * Math.PI;
+            for (let u = 0; u < TW; u++) {
+                const lon = u / TW * Math.PI * 2;
+                tex.push(rgb(SKIN[id](Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat))));
+            }
+        }
+        const size = r * 2 + 1;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const spots = [];
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const nx = (x - r) / (r + 0.3), ny = (y - r) / (r + 0.3);
+                const d = nx * nx + ny * ny;
+                if (d > 1) { continue; }
+                const nz = Math.sqrt(1 - d);
+                // ひかりは たいようの ある ひだりから あたる
+                let light = nx * -0.72 + ny * -0.34 + nz * 0.6 + 0.28;
+                light = light + (BAYER[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * 0.22;
+                const shade = (id === "sun") ? 1 : (light > 0.75 ? 1.08 : (light > 0.45 ? 0.88 : (light > 0.2 ? 0.6 : 0.32)));
+                spots.push([(y * size + x) * 4, Math.round((Math.asin(ny) / Math.PI + 0.5) * (TH - 1)), Math.atan2(nx, nz) / (Math.PI * 2), shade]);
+            }
+        }
+        const g = c.getContext("2d");
+        const img = g.createImageData(size, size);
+        const ball = { canvas: c, r: r, turn: (id === "pluto" || id === "jupiter") ? 0 : Math.random(), wait: 0 };
+        ball.paint = function () {
+            for (let i = 0; i < spots.length; i++) {
+                const s = spots[i];
+                const u = Math.floor((((s[2] + ball.turn) % 1) + 1) % 1 * TW);
+                const col = tex[s[1] * TW + u];
+                img.data[s[0]] = Math.min(255, col[0] * s[3]);
+                img.data[s[0] + 1] = Math.min(255, col[1] * s[3]);
+                img.data[s[0] + 2] = Math.min(255, col[2] * s[3]);
+                img.data[s[0] + 3] = 255;
+            }
+            g.putImageData(img, 0, 0);
+        };
+        ball.paint();
+        return ball;
+    }
+
+    const BALL = { sun: makeBall("sun", 120), earth: makeBall("earth", 32) };
+    PLANETS.forEach(function (p) { BALL[p.id] = makeBall(p.id, p.r); });
+
+    function spinBall(ball, speed) {
+        ball.wait = ball.wait - 1;
+        if (ball.wait <= 0) {
+            ball.wait = 5;
+            ball.turn = ball.turn + speed;
+            ball.paint();
+        }
+    }
+
+    // うちゅうの はいけい（ほしぐもと ほし）
+    function makeSky(size, seed, clouds) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const g = c.getContext("2d");
+        const img = g.createImageData(size, size);
+        const wave = function (x, y, k, z) {      // はしが つながる もよう
+            const a = x / size * Math.PI * 2, b = y / size * Math.PI * 2;
+            return noise(Math.cos(a) * k + 9 + z, Math.sin(a) * k + Math.cos(b) * k + 5, Math.sin(b) * k + z);
+        };
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const n = wave(x, y, 1.1, seed) * 0.6 + wave(x, y, 2.4, seed + 5) * 0.4 + (BAYER[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * 0.07;
+                let col = clouds[0];
+                if (n > 0.5) { col = clouds[1]; }
+                if (n > 0.6) { col = clouds[2]; }
+                if (n > 0.7) { col = clouds[3]; }
+                const p = (y * size + x) * 4;
+                img.data[p] = col[0]; img.data[p + 1] = col[1]; img.data[p + 2] = col[2]; img.data[p + 3] = 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+        return c;
+    }
+    const NEBULA = makeSky(256, 1, ["#080714", "#0e0b22", "#171034", "#241648"].map(rgb));
+    const STARS = [];
+    for (let i = 0; i < 150; i++) {
+        STARS.push({ x: rnd(600), y: rnd(600), far: [0.12, 0.25, 0.45][i % 3], color: ["#6a6c94", "#a8b0dc", "#ffffff"][i % 3], blink: rnd(200) });
+    }
+
+    // =====================================================
+    //  4. セーブデータ（3にんぶん）
+    // =====================================================
+    const PLAYERS = 3;
+    const SAVE_KEY = "uchu-save-";
+    const SLOT_KEY = "uchu-player";
+
+    function newSave() {
+        return { name: "", money: 0, items: [], friends: [], lv: { tank: 0, engine: 0, boost: 0, shield: 0, beam: 0, catcher: 0 }, trips: 0, cleared: false, mute: false };
+    }
+    function readSave(n) {
+        try {
+            const text = localStorage.getItem(SAVE_KEY + n);
+            if (text === null) { return null; }
+            const old = JSON.parse(text);
+            const data = newSave();
+            const lv = Object.assign(data.lv, old.lv);
+            Object.assign(data, old);
+            data.lv = lv;
+            return data;
+        } catch (e) {
+            return null;
+        }
+    }
+    let slot = 1;
+    try {
+        slot = Math.max(1, Math.min(PLAYERS, Number(localStorage.getItem(SLOT_KEY)) || 1));
+    } catch (e) {
+        slot = 1;
+    }
+    let save = readSave(slot) || newSave();
+
+    function store() {
+        try {
+            localStorage.setItem(SAVE_KEY + slot, JSON.stringify(save));
+            localStorage.setItem(SLOT_KEY, String(slot));
+        } catch (e) {
+            // ほぞんできない ばしょでは そのまま つづける
+        }
+    }
+    function playerName(n, data) {
+        return (data !== null && data.name !== "") ? data.name : "プレーヤー" + n;
+    }
+
+    function hasItem(id) { return save.items.indexOf(id) >= 0; }
+    function hasFriend(id) { return save.friends.indexOf(id) >= 0; }
+    function allItems() { return save.items.length >= Object.keys(ITEMS).length; }
+
+    function maxFuel()  { return SHOP.tank.power[save.lv.tank]; }
+    function maxBoost() { return SHOP.boost.power[save.lv.boost]; }
+    function maxHeart() { return SHOP.shield.power[save.lv.shield] + (hasFriend("pluto") ? 1 : 0); }
+    function engine()   { return SHOP.engine.power[save.lv.engine] * (hasFriend("neptune") ? 1.1 : 1); }
+    function catchRange() { return SHOP.catcher.power[save.lv.catcher]; }
+    function shipForm() {
+        let sum = 0;
+        for (const key in save.lv) { sum = sum + save.lv[key]; }
+        return (sum >= 14) ? 2 : (sum >= 6 ? 1 : 0);
+    }
+    function shipImage() { return SHIPS[allItems() ? 3 : slot - 1][shipForm()]; }
+
+    // =====================================================
+    //  5. おと
+    // =====================================================
+    let audio = null;
+    let songPos = 0;
+    let songTime = 0;
+
+    function wakeAudio() {
+        if (audio === null) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx === undefined) { return; }
+            audio = new Ctx();
+        }
+        if (audio.state === "suspended") { audio.resume(); }
+    }
+    function tone(freq, start, sec, type, loud, slide) {
+        const osc = audio.createOscillator();
+        const vol = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (slide !== undefined) { osc.frequency.exponentialRampToValueAtTime(slide, start + sec); }
+        vol.gain.setValueAtTime(loud, start);
+        vol.gain.exponentialRampToValueAtTime(0.001, start + sec);
+        osc.connect(vol);
+        vol.connect(audio.destination);
+        osc.start(start);
+        osc.stop(start + sec);
+    }
+    function sound(freq, sec, type, loud, slide) {
+        if (audio === null || save.mute === true) { return; }
+        tone(freq, audio.currentTime, sec, type, loud || 0.07, slide);
+    }
+    function melody(notes, gap) {
+        if (audio === null || save.mute === true) { return; }
+        for (let i = 0; i < notes.length; i++) {
+            tone(notes[i], audio.currentTime + i * gap, gap * 1.6, "square", 0.06);
+        }
+    }
+
+    // BGM。すうじは ドから なんばんめの おとか（. は おやすみ）
+    const SONGS = {
+        base:  { step: 0.17, wave: "square",
+            lead: "12 . . 19 . . 16 . 17 . 16 . 14 . . . 11 . . 17 . . 14 . 16 . 14 . 12 . . . 9 . . 16 . . 12 . 14 . 12 . 11 . . . 12 . 14 . 16 . 19 . 24 . . . . . . .",
+            bass: "0 . 7 . 0 . 7 . 5 . 12 . 5 . 12 . 7 . 14 . 7 . 14 . 0 . 7 . 0 . 7 . 9 . 16 . 9 . 16 . 2 . 9 . 7 . 14 . 5 . 12 . 7 . 14 . 0 . 7 . 0 . . ." },
+        space: { step: 0.19, wave: "triangle",
+            lead: "4 11 16 11 19 11 16 11 4 11 16 11 18 11 16 11 2 9 14 9 18 9 14 9 2 9 14 9 16 9 14 9 0 7 12 7 16 7 12 7 0 7 12 7 14 7 12 7 -1 6 11 6 14 6 11 6 -1 6 11 15 18 15 11 6",
+            bass: "-8 . . . . . . . -8 . . . -1 . . . -10 . . . . . . . -10 . . . -3 . . . -12 . . . . . . . -12 . . . -5 . . . -13 . . . . . . . -13 . . . -6 . . ." },
+        land:  { step: 0.14, wave: "square",
+            lead: "7 . 10 . 14 . . 12 . 10 . . 7 . . . 5 . 8 . 12 . . 10 . 8 . . 5 . . . 3 . 7 . 10 . . 8 . 7 . . 3 . . . 2 . 5 . 9 . . 7 . 6 . . 2 . . .",
+            bass: "-5 . -5 7 -5 . -5 . -5 . -5 7 -5 . -5 . -7 . -7 5 -7 . -7 . -7 . -7 5 -7 . -7 . -9 . -9 3 -9 . -9 . -9 . -9 3 -9 . -9 . -10 . -10 2 -10 . -10 . -10 . -10 2 -10 . -10 ." },
+        run:   { step: 0.11, wave: "square",
+            lead: "9 . 9 12 . 9 16 . 9 . 9 12 . 9 17 16 8 . 8 11 . 8 16 . 8 . 8 11 . 8 17 16 7 . 7 12 . 7 16 . 7 . 7 12 . 7 19 16 5 . 5 9 . 5 14 . 8 . 11 . 14 . 16 .",
+            bass: "-3 -3 9 -3 -3 9 -3 9 -3 -3 9 -3 -3 9 -3 9 -4 -4 8 -4 -4 8 -4 8 -4 -4 8 -4 -4 8 -4 8 -5 -5 7 -5 -5 7 -5 7 -5 -5 7 -5 -5 7 -5 7 -7 -7 5 -7 -7 5 -7 5 -4 -4 8 -4 -4 8 -4 8" }
+    };
+    for (const key in SONGS) {
+        SONGS[key].lead = SONGS[key].lead.split(" ");
+        SONGS[key].bass = SONGS[key].bass.split(" ");
+    }
+    let songNow = "";
+    function playSong() {
+        if (audio === null || save.mute === true || audio.state !== "running") { return; }
+        const name = (inBase === true) ? "base" : { space: "space", land: "land", escape: "run" }[zone.type];
+        if (name !== songNow) { songNow = name; songPos = 0; }
+        const song = SONGS[name];
+        if (songTime < audio.currentTime) { songTime = audio.currentTime + 0.05; }
+        while (songTime < audio.currentTime + 0.2) {
+            const i = songPos % song.lead.length;
+            if (song.lead[i] !== ".") { tone(261.6 * Math.pow(2, Number(song.lead[i]) / 12), songTime, song.step * 1.7, song.wave, song.wave === "square" ? 0.014 : 0.04); }
+            if (song.bass[i] !== ".") { tone(130.8 * Math.pow(2, Number(song.bass[i]) / 12), songTime, song.step * 1.8, "triangle", 0.05); }
+            songPos = songPos + 1;
+            songTime = songTime + song.step;
+        }
+    }
+
+    // =====================================================
+    //  6. せかいを つくる（うちゅう・ほしの うえ・ブラックホール）
+    // =====================================================
+    let mode = "town";         // town=きち play=そうじゅうちゅう menu=まど
+    let inBase = true;
+    let zone = null;
+    let spaceZone = null;
+    let frame = 0;
+    let shake = 0;
+    let target = null;         // めざす ほし
+    let trip = { coins: 0, carry: [], got: [] };
+
+    const ship = { x: 0, y: 0, vx: 0, vy: 0, face: 1, tilt: 0, aim: { x: 1, y: 0 }, heart: 3, fuel: 100, boost: 45, inv: 0, cool: 0, heat: 0, bubble: false, boosting: false, dry: 0 };
+    const stick = { x: 0, y: 0 };
+    let holdBoost = false;
+    let holdBeam = false;
+
+    function emptyZone(type) {
+        return { type: type, rocks: [], foes: [], shots: [], bullets: [], coins: [], cans: [], things: [], rings: [], swirls: [], bolts: [], jets: [], fx: [], pops: [],
+            comet: null, age: 0, wrap: 0, wind: 0, storm: 0, beam: null, grav: [0, 0], drag: SPACE_DRAG };
+    }
+
+    function addRock(z, x, y, r, ice) {
+        const k = { x: x, y: y, r: r, vx: range(-0.25, 0.25), vy: range(-0.2, 0.2), hp: (r > 8) ? (ice ? 5 : 3) : 1, img: ROCK_IMG[ice ? "ice" : "stone"][r][rnd(5)], ice: ice };
+        z.rocks.push(k);
+        return k;
+    }
+    function addCoins(z, x, y, value, n) {
+        const lean = range(-0.6, 0.6);
+        for (let i = 0; i < n; i++) {
+            z.coins.push({ x: x + (i - (n - 1) / 2) * 17, y: y + Math.sin(i * 0.9 + lean * 5) * 12 + (i - n / 2) * lean * 10, value: value, gem: value >= 12, vx: 0, vy: 0 });
+        }
+    }
+    function addFoe(z, x, y, tier) {
+        z.foes.push({ x: x, y: y, vx: 0, vy: 0, hp: 2 + Math.floor(tier / 2), tier: tier, wait: 80 + rnd(80), img: (tier >= 5) ? "ufo2" : "ufo", seed: range(0, 6) });
+    }
+    // なかまを つかまえている かいぞく。おおきい おやぶんも いる
+    function addGuard(z, x, y, tier, boss) {
+        addFoe(z, x, y, tier);
+        const f = z.foes[z.foes.length - 1];
+        f.guard = true;
+        f.hp = 3 + Math.floor(tier * 1.3);
+        if (boss === true) { f.boss = true; f.hp = tier * 11 - 20; f.img = "ufo2"; }
+        f.full = f.hp;
+    }
+    function guardsLeft() {
+        return zone.foes.filter(function (f) { return f.guard === true; }).length;
+    }
+    function addMine(z, x, y, tier) {
+        z.foes.push({ x: x, y: y, vx: 0, vy: 0, hp: 2, tier: tier, mine: true, seed: range(0, 6) });
+    }
+
+    // その ばしょの むずかしさ（ちきゅうから とおいほど おおきい）
+    function tierAt(x) {
+        let best = 1, near = 1e9;
+        PLANETS.forEach(function (p) {
+            if (Math.abs(p.x - x) < near) { near = Math.abs(p.x - x); best = p.tier; }
+        });
+        return best;
+    }
+
+    function makeSpace() {
+        const z = emptyZone("space");
+        const clear = function (x, y, gap) {
+            if (Math.hypot(x - EARTH_X, y) < 32 + gap) { return false; }
+            return PLANETS.every(function (p) { return Math.hypot(x - p.x, y - p.y) > p.r * (p.id === "saturn" ? 2 : 1) + gap; });
+        };
+        for (let x = 500; x < SPACE_W - 300; x += 100) {
+            const belt = x > 3700 && x < 4550;      // しょうわくせいたい
+            const tier = tierAt(x);
+            let n = belt ? 5 : ((Math.random() < 0.3 + tier * 0.09) ? 1 : 0);
+            while (n > 0) {
+                const rx = x + rnd(100), ry = range(-SPACE_H + 20, SPACE_H - 20);
+                if (clear(rx, ry, 60)) { addRock(z, rx, ry, Math.random() < 0.55 ? 12 : 6, x > 6000); }
+                n = n - 1;
+            }
+            if (x % 300 === 200) {
+                const cx = x + rnd(150), cy = range(-220, 220);
+                if (clear(cx, cy, 50)) { addCoins(z, cx, cy, 2 + tier, 5); }
+            }
+            if (x % 1000 === 700) {
+                const cy = range(-200, 200);
+                if (clear(x, cy, 40)) { z.cans.push({ x: x, y: cy }); }
+            }
+            if (x % 900 === 500) {
+                const cy = range(-150, 150);
+                for (let i = 0; i < 4; i++) { z.rings.push({ x: x + i * 105, y: cy + Math.sin(i) * 24, used: 0 }); }
+            }
+            if (x > 3400 && x % 600 === 300 && belt === false) { addFoe(z, x + rnd(200), range(-200, 200), tier); }
+        }
+        // ほうきぼし・イトカワ・ボイジャー
+        if (hasItem("comet") === false) { z.comet = { x: EARTH_X + 2600 + rnd(1500), y: range(-240, 240), vx: -1.5, vy: range(-0.12, 0.12) }; }
+        if (hasItem("itokawa") === false) { z.things.push({ x: 4180, y: 325, hx: 4180, hy: 325, id: "itokawa", secret: true, pull: 0 }); }
+        if (hasItem("voyager") === false) { z.things.push({ x: 9820, y: -335, hx: 9820, hy: -335, id: "voyager", secret: true, pull: 0 }); }
+        return z;
+    }
+
+    // ---- ほしの じめんを つむ・ほる ----
+    function makeMask(z) {
+        z.mw = z.w / CELL;
+        z.mh = z.h / CELL;
+        z.mask = new Uint8Array(z.mw * z.mh);
+    }
+    function disc(z, cx, cy, r, v) {
+        cx = cx / CELL; cy = cy / CELL; r = r / CELL;
+        for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(z.mh - 1, cy + r); y++) {
+            for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) { z.mask[y * z.mw + ((x % z.mw) + z.mw) % z.mw] = v; }
+            }
+        }
+    }
+    function solidAt(z, x, y) {
+        if (z.mask === undefined) { return false; }
+        const my = Math.floor(y / CELL);
+        if (my < 0) { return false; }
+        if (my >= z.mh) { return z.open !== true; }
+        let mx = Math.floor(x / CELL) % z.mw;
+        if (mx < 0) { mx = mx + z.mw; }
+        return z.mask[my * z.mw + mx] === 1;
+    }
+    function floorBelow(z, x, y) {
+        while (y < z.h - 4 && solidAt(z, x, y) === false) { y = y + 2; }
+        return y;
+    }
+
+    // ほしごとに ちがう じめんの でこぼこ
+    function groundLine(p, z) {
+        const line = [];
+        const a = range(0, 6), b = range(0, 6), c = range(0, 6);
+        const rough = { moon: 12, mars: 10, venus: 16, mercury: 16, pluto: 9 }[p.id];
+        for (let x = 0; x < z.w; x++) {
+            const t = x / z.w * Math.PI * 2;
+            line.push(215 + rough * Math.sin(t * 2 + a) + rough * 0.8 * Math.sin(t * 5 + b) + rough * 0.4 * Math.sin(t * 11 + c));
+        }
+        const near = function (x, m) { const d = Math.abs(x - m) % z.w; return Math.min(d, z.w - d); };
+        if (p.id === "moon" || p.id === "mercury") {        // クレーター
+            for (let i = 0; i < 9; i++) {
+                const m = rnd(z.w), r = range(34, 80), deep = r * 0.5;
+                for (let x = 0; x < z.w; x++) {
+                    const d = near(x, m) / r;
+                    if (d < 1) { line[x] = line[x] + deep * (1 - d * d); }
+                    else if (d < 1.35) { line[x] = line[x] - 9 * (1.35 - d) / 0.35; }
+                }
+            }
+        }
+        if (p.id === "mars") {                              // オリンポスさん
+            const m = rnd(z.w);
+            for (let x = 0; x < z.w; x++) {
+                const d = near(x, m);
+                if (d < 210) { line[x] = line[x] - 115 * Math.pow(1 - d / 210, 1.25); }
+                if (d < 22) { line[x] = line[x] + 26 * (1 - d / 22); }
+            }
+        }
+        if (p.id === "pluto") {                             // こおりの やま
+            for (let i = 0; i < 10; i++) {
+                const m = rnd(z.w), r = range(14, 40), tall = range(20, 62);
+                for (let x = 0; x < z.w; x++) { if (near(x, m) < r) { line[x] = line[x] - tall * (1 - near(x, m) / r); } }
+            }
+        }
+        return line;
+    }
+
+    // じめんから したへ くねくね ほりすすむ。おわりの ばしょを かえす
+    function digCave(z, x, y, steps, r) {
+        let a = Math.PI / 2 + range(-0.5, 0.5);
+        for (let i = 0; i < steps; i++) {
+            disc(z, x, y, r + Math.sin(i * 0.7) * 2, 0);
+            x = x + Math.cos(a) * 11;
+            y = y + Math.sin(a) * 11;
+            a = a + range(-0.34, 0.34);
+            if (i > 4) { a = a + (((Math.cos(a) >= 0) ? 0.1 : Math.PI - 0.1) - a) * 0.12; }
+            if (y > z.h - 70) { y = z.h - 70; a = (Math.cos(a) >= 0) ? -0.3 : Math.PI + 0.3; }
+            if (y < 250 && i > 6) { a = (Math.cos(a) >= 0) ? 0.5 : Math.PI - 0.5; }
+        }
+        disc(z, x, y, r + 14, 0);
+        disc(z, x - 14, y + 2, r + 6, 0);
+        disc(z, x + 14, y + 2, r + 6, 0);
+        return { x: x, y: y };
+    }
+
+    // おたからを おく。もう もっている ものは かわりに おおきな ほうせき
+    function putThing(z, p, id, x, y) {
+        const got = (id === "friend") ? hasFriend(p.friend) : hasItem(id);
+        if (got) {
+            z.coins.push({ x: x, y: y, value: (8 + p.tier * 6) * (id === "friend" ? 5 : 3), gem: true, big: true, vx: 0, vy: 0 });
+        } else {
+            z.things.push({ x: x, y: y, hx: x, hy: y, id: (id === "friend") ? p.friend : id, friend: id === "friend", pull: 0 });
+        }
+    }
+
+    function makeLand(p) {
+        const z = emptyZone("land");
+        z.planet = p;
+        z.w = LAND_W;
+        z.h = LAND_H;
+        z.wrap = LAND_W;
+        z.grav = p.grav;
+        z.drag = p.drag;
+        const value = 3 + p.tier * 2;
+        const wants = [p.items[0], p.items[1], "friend"];
+        makeMask(z);
+
+        // --- じめんの ある ほし：どうくつを 3つ ほる ---
+        if (p.kind === "ground") {
+            const line = groundLine(p, z);
+            for (let y = 0; y < z.mh; y++) {
+                for (let x = 0; x < z.mw; x++) { if (y * CELL >= line[x * CELL]) { z.mask[y * z.mw + x] = 1; } }
+            }
+            z.under = z.mask.slice();
+            const r = 27 - p.tier * 0.9;
+            const x0 = rnd(z.w);
+            [12 + p.tier, 16 + p.tier, 24 + p.tier * 1.5].forEach(function (steps, i) {
+                const x = Math.floor(x0 + i * z.w / 3 + range(-60, 60) + z.w) % z.w;
+                const e = digCave(z, x, line[x] - 4, steps, r);
+                putThing(z, p, wants[i], e.x, floorBelow(z, e.x, e.y) - (wants[i] === "friend" ? 12 : 9));
+                addCoins(z, e.x, e.y - 6, value, 3);
+                if (p.tier >= 2) { addMine(z, e.x + 24, e.y - 8, p.tier); }
+                if (i === 0) { z.start = { x: x + 150, y: 40 }; }
+            });
+            for (let i = 0; i < 9; i++) { const x = rnd(z.w); addCoins(z, x, line[x] - range(24, 90), value, 3); }
+            if (p.geyser === true) {
+                for (let i = 0; i < 9; i++) { const x = rnd(z.w); z.jets.push({ x: x, y: floorBelow(z, x, line[x] - 4), t: rnd(240) }); }
+            }
+            const cx = rnd(z.w);
+            z.cans.push({ x: cx, y: line[cx] - 40 });
+        }
+
+        // --- てんのうせい：こおりの はしらの すきまを とおる ---
+        if (p.kind === "pillar") {
+            const n = 9;
+            for (let i = 0; i < n; i++) {
+                const x = i * z.w / n + range(-14, 14);
+                const gap = range(150, 350), half = 42;
+                for (let y = 70; y < z.h; y += 5) {
+                    if (Math.abs(y - gap) < half) { continue; }
+                    disc(z, x + Math.sin(y * 0.05 + i) * 9, y, 17 + Math.sin(y * 0.11 + i * 2) * 5, 1);
+                }
+            }
+            for (let x = 0; x < z.w; x += 5) { disc(z, x, z.h - 4 + Math.sin(x / z.w * Math.PI * 24) * 9, 18, 1); }
+            [1, 4, 7].forEach(function (k, i) {
+                const x = (k + 0.5) * z.w / n;
+                putThing(z, p, wants[i], x, 400);
+                addMine(z, x, 330, p.tier);
+            });
+            for (let i = 0; i < n; i++) { addCoins(z, (i + 0.5) * z.w / n, range(130, 380), value, 4); }
+            z.cans.push({ x: 2.5 * z.w / n, y: 250 });
+            z.start = { x: 0.5 * z.w / n, y: 40 };
+        }
+
+        // --- かいおうせい：うかぶ しま。なかが くうどうの しまに おたから ---
+        if (p.kind === "island") {
+            const holes = [];
+            for (let i = 0; i < 12; i++) {
+                const x = (i + 0.5) * z.w / 12 + range(-14, 14), y = 135 + ((i * 137) % 220) + range(-12, 12);
+                const hollow = i % 4 === 1;
+                const wide = hollow ? 60 : range(24, 40);
+                for (let k = -wide; k <= wide; k += 5) { disc(z, x + k, y + Math.sin(k * 0.1 + i) * 3, (hollow ? 46 : 20) * Math.sqrt(1 - Math.pow(k / (wide + 6), 2)) + 3, 1); }
+                if (hollow) { holes.push({ x: x, y: y, side: (i % 8 === 1) ? 1 : -1 }); }
+                else { addCoins(z, x, y - 40, value, 4); }
+                if (i === 4) { z.cans.push({ x: x, y: y - 70 }); }
+                if (i === 0) { z.start = { x: x + 66, y: 40 }; }
+            }
+            holes.forEach(function (q, i) {
+                disc(z, q.x, q.y, 34, 0); disc(z, q.x - 20, q.y, 28, 0); disc(z, q.x + 20, q.y, 28, 0);
+                for (let k = 20; k < 90; k += 6) { disc(z, q.x + k * q.side, q.y, 21, 0); }
+                putThing(z, p, wants[i], q.x, floorBelow(z, q.x, q.y) - (wants[i] === "friend" ? 12 : 9));
+            });
+            z.open = true;
+        }
+
+        // --- もくせい・どせい：じめんが ない ---
+        if (p.kind === "gas" || p.kind === "ring") {
+            z.mask = undefined;
+            z.open = true;
+            const x0 = rnd(z.w);
+            wants.forEach(function (id, i) {
+                const x = (x0 + i * z.w / 3) % z.w, y = [190, 270, 330][i];
+                putThing(z, p, id, x, y);
+                if (p.kind === "gas") { z.swirls.push({ x: x, y: y, r: 96 + i * 12, spin: i % 2 === 0 ? 1 : -1 }); }
+                addCoins(z, x, y - 34, value, 4);
+            });
+            for (let i = 0; i < 9; i++) { addCoins(z, rnd(z.w), range(90, 390), value, 4); }
+            if (p.kind === "ring") {
+                for (let i = 0; i < 88; i++) {
+                    const k = addRock(z, rnd(z.w), range(110, 450), Math.random() < 0.55 ? 12 : 6, true);
+                    k.vx = 0.5 + (k.y - 110) / 340 * 1.3;
+                    k.vy = 0;
+                }
+            }
+            z.cans.push({ x: (x0 + z.w / 2) % z.w, y: 200 });
+            z.start = { x: (x0 + z.w / 6) % z.w, y: 50 };
+        }
+
+        // かいぞく。なかまが まだ いるなら、みはりを ぜんぶ たおさないと おりが あかない
+        const cage = z.things.find(function (t) { return t.friend; });
+        const ufos = [0, 0, 1, 2, 1, 3, 3, 4, 4][p.tier];
+        const caged = cage !== undefined && p.tier >= 2;
+        for (let i = 0; i < ufos; i++) {
+            const x = (z.start.x + (i + 1) * z.w / (ufos + 1)) % z.w, y = range(60, 120);
+            if (caged) { addGuard(z, x, y, p.tier, false); } else { addFoe(z, x, y, p.tier); }
+        }
+        if (caged) {
+            cage.caged = true;
+            if (p.tier >= 4) { addGuard(z, cage.x, 80, p.tier, true); }
+        }
+        if (z.mask !== undefined) { paintLand(z, p); }
+        return z;
+    }
+
+    // じめんの えを 1まい つくっておく
+    function paintLand(z, p) {
+        const c = document.createElement("canvas");
+        c.width = z.w;
+        c.height = z.h;
+        const g = c.getContext("2d");
+        const img = g.createImageData(z.w, z.h);
+        const col = p.soil.map(rgb);
+        const mw = z.mw, mh = z.mh;
+        // はしからの ふかさを しらべる
+        const deep = new Uint8Array(mw * mh);
+        for (let i = 0; i < deep.length; i++) { deep[i] = (z.mask[i] === 1) ? 40 : 0; }
+        for (let k = 0; k < 2; k++) {
+            for (let y = 0; y < mh; y++) {
+                for (let x = 0; x < mw; x++) {
+                    const i = y * mw + x;
+                    if (deep[i] === 0) { continue; }
+                    let v = deep[y * mw + (x + mw - 1) % mw] + 1;
+                    if (y > 0) { v = Math.min(v, deep[i - mw] + 1); }
+                    deep[i] = Math.min(deep[i], v);
+                }
+            }
+            for (let y = mh - 1; y >= 0; y--) {
+                for (let x = mw - 1; x >= 0; x--) {
+                    const i = y * mw + x;
+                    if (deep[i] === 0) { continue; }
+                    let v = deep[y * mw + (x + 1) % mw] + 1;
+                    if (y < mh - 1) { v = Math.min(v, deep[i + mw] + 1); }
+                    deep[i] = Math.min(deep[i], v);
+                }
+            }
+        }
+        for (let y = 0; y < z.h; y++) {
+            for (let x = 0; x < z.w; x++) {
+                const m = Math.floor(y / CELL) * mw + Math.floor(x / CELL);
+                const q = (y * z.w + x) * 4;
+                let color = null, dim = 1;
+                if (z.mask[m] === 1) {
+                    const d = deep[m];
+                    const top = (m >= mw) && (z.mask[m - mw] === 0 || (m >= mw * 2 && z.mask[m - mw * 2] === 0));
+                    const n = hash(x, y, 1);
+                    if (top) { color = col[2]; }
+                    else if (d <= 1) { color = col[3]; }
+                    else if (d < 7) { color = (n > 0.86) ? col[2] : (n < 0.12 ? col[0] : col[1]); }
+                    else { color = (n > 0.93) ? col[1] : col[0]; dim = Math.max(0.42, 1 - (d - 7) * 0.035); }
+                    if (d >= 3 && hash(Math.floor(x / 9), Math.floor(y / 5), 4) > 0.93) { color = col[3]; }
+                } else if (z.under !== undefined && z.under[m] === 1) {      // どうくつの おくの かべ
+                    color = col[3];
+                    dim = 0.42 + (hash(x >> 1, y >> 1, 2) > 0.85 ? 0.12 : 0);
+                }
+                if (color !== null) {
+                    img.data[q] = color[0] * dim; img.data[q + 1] = color[1] * dim; img.data[q + 2] = color[2] * dim; img.data[q + 3] = 255;
+                }
+            }
+        }
+        g.putImageData(img, 0, 0);
+        z.image = c;
+    }
+
+    // さいごの ステージ：ブラックホールから にげる
+    const ESCAPE_W = 10500;
+    function makeEscape() {
+        const z = emptyZone("escape");
+        z.grav = [-0.008, 0];
+        z.hole = -330;
+        let gapY = 0;
+        for (let x = 520; x < ESCAPE_W - 200; x += 270) {
+            const next = Math.max(-95, Math.min(95, gapY + range(-105, 105)));
+            z.rings.push({ x: x - 135, y: (gapY + next) / 2, used: 0 });
+            gapY = next;
+            const half = 56 - x / ESCAPE_W * 13;
+            for (let y = -190; y <= 190; y += 23) {
+                if (Math.abs(y - gapY) > half) {
+                    const k = addRock(z, x + range(-10, 10), y, 12, false);
+                    k.vx = 0;
+                    k.vy = 0;
+                }
+            }
+            if (Math.random() < 0.5) { addRock(z, x + 135, range(-120, 120), 6, false); }
+            addCoins(z, x + 60, gapY, 30, 3);
+        }
+        return z;
+    }
+
+    // =====================================================
+    //  7. きょりと めもり（ほしは まるいので、よこは ぐるっと つながる）
+    // =====================================================
+    function gapX(a, b) {
+        let d = a - b;
+        if (zone.wrap > 0) { d = d - Math.round(d / zone.wrap) * zone.wrap; }
+        return d;
+    }
+    function dist(a, b) { return Math.hypot(gapX(a.x, b.x), a.y - b.y); }
+    function wrapX(o) {
+        if (zone.wrap > 0) { o.x = ((o.x % zone.wrap) + zone.wrap) % zone.wrap; }
+    }
+
+    function puff(x, y, color, n, speed) {
+        for (let i = 0; i < n; i++) {
+            const a = range(0, 6.28), s = range(0.2, 1) * speed;
+            zone.fx.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 18 + rnd(18), color: color, size: 1 + rnd(3) });
+        }
+    }
+    function pop(x, y, text, color) { zone.pops.push({ x: x, y: y - 8, text: String(text), life: 50, color: color }); }
+
+    function getCoins(n, x, y) {
+        trip.coins = trip.coins + n;
+        pop(x, y, "+" + n, "#ffe27a");
+    }
+
+    // =====================================================
+    //  8. ダメージ
+    // =====================================================
+    function damage(text) {
+        if (ship.inv > 0 || mode !== "play") { return false; }
+        ship.inv = hasFriend("moon") ? 130 : 80;
+        shake = 12;
+        puff(ship.x, ship.y, "#ffb03a", 12, 2.4);
+        if (ship.bubble === true) {
+            ship.bubble = false;
+            toast("バリアが まもってくれた！", 90);
+            sound(700, 0.3, "triangle", 0.1, 200);
+            return true;
+        }
+        ship.heart = ship.heart - 1;
+        sound(160, 0.35, "sawtooth", 0.11, 50);
+        if (ship.heart <= 0) {
+            puff(ship.x, ship.y, "#ff6a3a", 40, 4);
+            puff(ship.x, ship.y, "#fff3a8", 24, 3);
+            rescue("うちゅうせんが こわれた…");
+        } else if (text !== undefined) {
+            toast(text, 80);
+        }
+        return true;
+    }
+
+    // たすけてもらう（コインは はんぶん。まだ もちだしていない ものは なくなる）
+    function rescue(title) {
+        if (zone.type === "escape") { caught(); return; }
+        mode = "menu";
+        letGo();
+        const lost = trip.carry.length;
+        trip.coins = Math.floor(trip.coins / 2);
+        trip.carry = [];
+        melody([392, 330, 262, 196], 0.18);
+        setTimeout(function () { showResult(title, lost); }, 900);
+    }
+
+    // =====================================================
+    //  9. うちゅうせんを うごかす
+    // =====================================================
+    function moveShip() {
+        const push = Math.min(1, Math.hypot(stick.x, stick.y));
+        const land = zone.type === "land";
+        const free = zone.type === "escape";       // だっしゅつちゅうは ねんりょうが へらない
+        let ax = 0, ay = 0;
+        let power = PUSH * engine();
+
+        ship.boosting = holdBoost === true && ship.boost > 0 && (ship.fuel > 0 || free);
+        if (ship.boosting === true) {
+            ship.boost = ship.boost - 1;
+            power = power * 2;
+            if (free === false) { ship.fuel = ship.fuel - (land ? 0.05 : 0.12); }
+            if (frame % 5 === 0) { sound(90 + rnd(30), 0.12, "sawtooth", 0.035); }
+        } else if (holdBoost === false) {
+            ship.boost = Math.min(maxBoost(), ship.boost + (hasFriend("jupiter") ? 0.8 : 0.45) * (free ? 1.4 : 1));
+        }
+
+        if (push > 0.12 && (ship.fuel > 0 || free)) {
+            ax = stick.x * power;
+            ay = stick.y * power;
+            if (free === false) { ship.fuel = ship.fuel - push * (land ? LAND_FUEL : SPACE_FUEL); }
+            ship.aim = { x: stick.x / push, y: stick.y / push };
+            if (Math.abs(stick.x) > 0.25) { ship.face = (stick.x > 0) ? 1 : -1; }
+        } else if (ship.boosting === true) {
+            ax = ship.face * power;
+        } else if (hasFriend("mercury") && ship.fuel > 0) {
+            ship.fuel = Math.min(maxFuel(), ship.fuel + 0.012);
+        }
+        ship.fuel = Math.max(0, ship.fuel);
+
+        // かぜと じゅうりょく
+        const tough = hasFriend("uranus") ? 0.6 : 1;
+        ax = ax + zone.grav[0] * tough + zone.wind * tough;
+        ay = ay + zone.grav[1] * tough;
+
+        ship.vx = (ship.vx + ax) * zone.drag;
+        ship.vy = (ship.vy + ay) * zone.drag;
+        const v = Math.hypot(ship.vx, ship.vy);
+        const top = land ? 4.4 : 8;
+        if (v > top) { ship.vx = ship.vx * top / v; ship.vy = ship.vy * top / v; }
+
+        // はやいときに かべを すりぬけないよう、すこしずつ すすめる
+        const steps = Math.max(1, Math.ceil(v / 3));
+        for (let i = 0; i < steps; i++) {
+            ship.x = ship.x + ship.vx / steps;
+            ship.y = ship.y + ship.vy / steps;
+            if (zone.mask !== undefined) { hitGround(); }
+        }
+        wrapX(ship);
+        ship.tilt = ship.tilt + (Math.max(-0.5, Math.min(0.5, ship.vy * 0.2 * ship.face)) - ship.tilt) * 0.15;
+
+        // ふんしゃの ひ
+        if (push > 0.12 && (ship.fuel > 0 || free) && frame % 2 === 0) {
+            const hot = ship.boosting;
+            zone.fx.push({ x: ship.x - ship.aim.x * 13 + range(-2, 2), y: ship.y - ship.aim.y * 9 + range(-2, 2), vx: ship.vx * 0.3 - ship.aim.x * (hot ? 3 : 1.4), vy: ship.vy * 0.3 - ship.aim.y * (hot ? 3 : 1.4),
+                life: hot ? 22 : 12, color: hot ? ["#8ff0ff", "#ffffff", "#5cb8ff"][rnd(3)] : ["#ffd23c", "#ff8a2a", "#fff3a8"][rnd(3)], size: hot ? 4 : 2 + rnd(2) });
+        }
+    }
+
+    function hitGround() {
+        let nx = 0, ny = 0, hit = 0;
+        for (let dy = -SHIP_R; dy <= SHIP_R; dy += 2) {
+            for (let dx = -SHIP_R; dx <= SHIP_R; dx += 2) {
+                if (dx * dx + dy * dy > SHIP_R * SHIP_R) { continue; }
+                if (solidAt(zone, ship.x + dx, ship.y + dy)) { nx = nx - dx; ny = ny - dy; hit = hit + 1; }
+            }
+        }
+        if (hit === 0) { return; }
+        const len = Math.hypot(nx, ny);
+        if (len < 0.01) { nx = 0; ny = -1; } else { nx = nx / len; ny = ny / len; }
+        for (let i = 0; i < 14; i++) {
+            let touch = false;
+            for (let a = 0; a < 8; a++) {
+                if (solidAt(zone, ship.x + Math.cos(a * 0.785) * SHIP_R, ship.y + Math.sin(a * 0.785) * SHIP_R)) { touch = true; }
+            }
+            if (touch === false) { break; }
+            ship.x = ship.x + nx * 0.7;
+            ship.y = ship.y + ny * 0.7;
+        }
+        const vn = ship.vx * nx + ship.vy * ny;
+        if (vn < 0) {
+            ship.vx = (ship.vx - vn * nx * 1.4) * 0.96;
+            ship.vy = (ship.vy - vn * ny * 1.4) * 0.96;
+            if (-vn > HARD_HIT) { damage("ガツン！ もっと そっと"); }
+            else if (-vn > 0.5) { sound(120, 0.06, "square", 0.04); }
+        }
+    }
+
+    // =====================================================
+    // 10. ビーム・いわ・うちゅうかいぞく
+    // =====================================================
+    function shoot() {
+        const b = SHOP.beam.power[save.lv.beam];
+        ship.cool = b[0];
+        let ax = ship.aim.x, ay = ship.aim.y;
+        // ちかくの てきに じどうで ねらいを つける。いわは むいている ほうだけ
+        let best = 215;
+        zone.foes.concat(zone.rocks).forEach(function (f) {
+            const dx = gapX(f.x, ship.x), dy = f.y + (f.bob || 0) - ship.y, d = Math.hypot(dx, dy) + 0.01;
+            const front = (dx * ship.aim.x + dy * ship.aim.y) / d;
+            // じめんの むこうに いる ものは ねらわない
+            for (let k = 1; k < 12; k++) { if (solidAt(zone, ship.x + dx * k / 12, ship.y + dy * k / 12)) { return; } }
+            const far = (f.tier !== undefined) ? d : d + 90;
+            if (far < best && (f.tier !== undefined || front > 0.7)) { best = far; ax = dx / d; ay = dy / d; }
+        });
+        for (let i = 0; i < b[1]; i++) {
+            const t = Math.atan2(ay, ax) + (i - (b[1] - 1) / 2) * 0.16;
+            zone.shots.push({ x: ship.x + Math.cos(t) * 12, y: ship.y + Math.sin(t) * 8, vx: Math.cos(t) * 6.4 + ship.vx * 0.5, vy: Math.sin(t) * 6.4 + ship.vy * 0.5, life: 42 });
+        }
+        sound(1100, 0.09, "square", 0.03, 400);
+    }
+    function hitPower() { return 1 + (save.lv.beam >= 3 ? 1 : 0) + (hasFriend("mars") ? 1 : 0); }
+
+    function breakRock(i) {
+        const k = zone.rocks[i];
+        zone.rocks.splice(i, 1);
+        puff(k.x, k.y, k.ice ? "#d4ecff" : "#b8a48a", k.r, 1.8);
+        sound(120, 0.15, "square", 0.05, 50);
+        if (k.r > 8 && zone.type !== "escape") {
+            for (let n = 0; n < 2; n++) {
+                const s = addRock(zone, k.x + range(-5, 5), k.y + range(-5, 5), 6, k.ice);
+                s.vx = k.vx + range(-0.9, 0.9);
+                s.vy = k.vy + range(-0.9, 0.9);
+            }
+        }
+        if (Math.random() < 0.4) {
+            const tier = (zone.planet !== undefined) ? zone.planet.tier : tierAt(k.x);
+            zone.coins.push({ x: k.x, y: k.y, value: 1 + tier, gem: tier >= 5, vx: 0, vy: 0 });
+        }
+    }
+    function killFoe(i) {
+        const f = zone.foes[i];
+        zone.foes.splice(i, 1);
+        puff(f.x, f.y, "#ff8a4a", 16, 2.6);
+        puff(f.x, f.y, "#fff3a8", 8, 2);
+        sound(200, 0.4, "sawtooth", 0.08, 40);
+        if (f.guard === true) {
+            const left = guardsLeft();
+            if (left > 0) { toast("みはりを たおした！ のこり " + left, 100); }
+            else {
+                toast("おりが あいた！ なかまを たすけよう", 200);
+                melody([523, 659, 784, 1047], 0.09);
+                zone.things.forEach(function (t) { t.caged = false; });
+            }
+            if (f.boss === true) { shake = 24; puff(f.x, f.y, "#ffffff", 40, 5); puff(f.x, f.y, "#ff6a3a", 50, 4); }
+        }
+        for (let n = 0; n < (f.mine ? 1 : (f.boss ? 10 : 3)); n++) {
+            zone.coins.push({ x: f.x + range(-9, 9), y: f.y + range(-9, 9), value: 4 + f.tier * 2, gem: true, vx: 0, vy: 0 });
+        }
+        if (f.mine !== true && Math.random() < 0.3) { zone.cans.push({ x: f.x, y: f.y, heart: true }); }
+    }
+
+    function updateRocks() {
+        for (let i = zone.rocks.length - 1; i >= 0; i--) {
+            const k = zone.rocks[i];
+            if (zone.type !== "land" && Math.abs(k.x - ship.x) > 520) { continue; }
+            k.x = k.x + k.vx;
+            k.y = k.y + k.vy;
+            wrapX(k);
+            if (zone.type === "space" && Math.abs(k.y) > SPACE_H) { k.vy = -k.vy; k.y = Math.sign(k.y) * SPACE_H; }
+            if (dist(k, ship) < k.r + SHIP_R - 1) {
+                if (ship.boosting === true && (zone.type !== "escape" || k.r < 8)) { breakRock(i); shake = 4; continue; }
+                if (ship.inv > 0) { continue; }
+                const dx = gapX(ship.x, k.x), dy = ship.y - k.y, d = Math.hypot(dx, dy) + 0.01;
+                ship.vx = dx / d * 1.6;
+                ship.vy = dy / d * 1.6;
+                breakRock(i);
+                damage("いわに ぶつかった！");
+                if (mode !== "play") { return; }
+            }
+        }
+    }
+
+    function updateFoes() {
+        for (let i = zone.foes.length - 1; i >= 0; i--) {
+            const f = zone.foes[i];
+            const dx = gapX(ship.x, f.x), dy = ship.y - f.y, d = Math.hypot(dx, dy);
+            if (f.mine === true) {
+                f.bob = Math.sin(frame * 0.03 + f.seed) * 7;
+                if (Math.hypot(dx, dy - f.bob) < 15) {
+                    killFoe(i);
+                    if (ship.boosting === false) { damage("きらいに さわった！"); }
+                    if (mode !== "play") { return; }
+                }
+                continue;
+            }
+            if (d > 420) { continue; }
+            // ちかづきすぎず、とおざかりすぎず
+            const pull = (d > (f.boss ? 125 : 105)) ? 0.022 : -0.03;
+            f.vx = (f.vx + dx / (d + 1) * pull + Math.cos(frame * 0.021 + f.seed) * 0.012) * 0.97;
+            f.vy = (f.vy + dy / (d + 1) * pull * 0.7 + Math.sin(frame * 0.027 + f.seed) * 0.02) * 0.97;
+            if (solidAt(zone, f.x + f.vx + Math.sign(f.vx) * 12, f.y + f.vy + Math.sign(f.vy) * 8) === false) { f.x = f.x + f.vx; f.y = f.y + f.vy; }
+            else { f.vx = -f.vx; f.vy = -Math.abs(f.vy) - 0.3; f.y = f.y - 0.4; }
+            if (zone.type === "land") { f.y = Math.max(20, f.y); }
+            wrapX(f);
+            f.wait = f.wait - 1;
+            if (f.wait <= 0 && d < 260) {
+                f.wait = Math.max(42, 158 - f.tier * 15) + rnd(36);
+                const s = 1.25 + f.tier * 0.13;
+                // おやぶんは 3れんしゃと、ぐるっと ばらまく うちかたを くりかえす
+                f.turn = (f.turn || 0) + 1;
+                const all = f.boss === true && f.turn % (f.tier >= 5 ? 2 : 3) === 0;
+                const n = all ? 7 + Math.floor(f.tier / 2) : ((f.tier >= 5 || f.boss) ? 3 : 1);
+                for (let k = 0; k < n; k++) {
+                    const t = all ? k / n * 6.283 : Math.atan2(dy, dx) + (k - (n - 1) / 2) * 0.32;
+                    zone.bullets.push({ x: f.x, y: f.y, vx: Math.cos(t) * s, vy: Math.sin(t) * s, life: 230 });
+                }
+                sound(500, 0.12, "square", 0.04, 250);
+            }
+            if (d < (f.boss ? 30 : 17)) {
+                if (ship.boosting === true && f.guard !== true) { killFoe(i); shake = 6; }
+                else { f.vx = -dx * 0.08; f.vy = -dy * 0.08; damage("かいぞくに ぶつかった！"); }
+                if (mode !== "play") { return; }
+            }
+        }
+    }
+
+    function updateShots() {
+        for (let i = zone.shots.length - 1; i >= 0; i--) {
+            const s = zone.shots[i];
+            s.x = s.x + s.vx;
+            s.y = s.y + s.vy;
+            wrapX(s);
+            s.life = s.life - 1;
+            let gone = s.life <= 0 || solidAt(zone, s.x, s.y);
+            for (let k = zone.foes.length - 1; k >= 0 && gone === false; k--) {
+                const f = zone.foes[k];
+                if (Math.hypot(gapX(f.x, s.x), f.y + (f.bob || 0) - s.y) < (f.boss ? 25 : 13)) {
+                    gone = true;
+                    f.hp = f.hp - hitPower();
+                    f.flash = 6;
+                    puff(s.x, s.y, "#b6e6ff", 4, 1.4);
+                    if (f.hp <= 0) { killFoe(k); } else { sound(700, 0.05, "square", 0.04); }
+                }
+            }
+            for (let k = zone.rocks.length - 1; k >= 0 && gone === false; k--) {
+                const r = zone.rocks[k];
+                if (dist(r, s) < r.r + 3) {
+                    gone = true;
+                    r.hp = r.hp - hitPower();
+                    puff(s.x, s.y, "#b6e6ff", 3, 1.2);
+                    if (r.hp <= 0) { breakRock(k); }
+                }
+            }
+            if (gone) { zone.shots.splice(i, 1); }
+        }
+        for (let i = zone.bullets.length - 1; i >= 0; i--) {
+            const b = zone.bullets[i];
+            b.x = b.x + b.vx;
+            b.y = b.y + b.vy;
+            wrapX(b);
+            b.life = b.life - 1;
+            const hit = dist(b, ship) < SHIP_R + 1;
+            if (hit || b.life <= 0 || solidAt(zone, b.x, b.y)) { zone.bullets.splice(i, 1); }
+            if (hit) { damage("たまに あたった！"); }
+            if (mode !== "play") { return; }
+        }
+    }
+
+    // =====================================================
+    // 11. ものを あつめる
+    // =====================================================
+    function catchThings() {
+        const R = catchRange();
+        for (let i = zone.coins.length - 1; i >= 0; i--) {
+            const c = zone.coins[i];
+            const dx = gapX(ship.x, c.x), dy = ship.y - c.y, d = Math.hypot(dx, dy);
+            if (d > 400) { continue; }
+            const pull = (d < R + 6) ? 0.55 : 0;
+            c.vx = c.vx * 0.87 + dx / (d + 1) * pull;
+            c.vy = c.vy * 0.87 + dy / (d + 1) * pull;
+            c.x = c.x + c.vx;
+            c.y = c.y + c.vy + (c.fall || 0);
+            wrapX(c);
+            if (d < 13) {
+                zone.coins.splice(i, 1);
+                getCoins(c.value, ship.x, ship.y - 6);
+                sound(c.gem ? 1180 : 940, 0.08, "square", 0.04, c.gem ? 1760 : 1400);
+            } else if (c.y > LAND_H + 40) {
+                zone.coins.splice(i, 1);
+            }
+        }
+        for (let i = zone.cans.length - 1; i >= 0; i--) {
+            const c = zone.cans[i];
+            if (dist(c, ship) < 19) {
+                zone.cans.splice(i, 1);
+                if (c.heart === true) { ship.heart = Math.min(maxHeart(), ship.heart + 1); pop(ship.x, ship.y, "+1", "#ff98a0"); }
+                else { ship.fuel = Math.min(maxFuel(), ship.fuel + 30 + maxFuel() * 0.1); toast("ねんりょう ゲット！", 60); }
+                melody([587, 880], 0.08);
+            }
+        }
+        zone.beam = null;
+        for (let i = zone.things.length - 1; i >= 0; i--) {
+            const t = zone.things[i];
+            const dx = gapX(ship.x, t.x), dy = ship.y - t.y, d = Math.hypot(dx, dy);
+            if (t.caged === true) {
+                if (d < R + 14 && frame % 60 === 0) { toast("おりに とじこめられている！ みはりの かいぞくを たおそう。のこり " + guardsLeft(), 110); }
+                continue;
+            }
+            if (d < R + 14) {
+                // キャッチャーの ひかりで すこしずつ すいよせる。はなれると もとに もどる
+                zone.beam = t;
+                t.pull = Math.min(1, t.pull + 0.02);
+                const s = (t.friend ? 0.45 : 0.7) * t.pull;
+                t.x = t.x + dx / (d + 0.1) * s;
+                t.y = t.y + dy / (d + 0.1) * s;
+                if (frame % 7 === 0) { sound(300 + (1 - d / (R + 14)) * 500, 0.06, "sine", 0.05); }
+                if (d < 15) {
+                    zone.things.splice(i, 1);
+                    zone.beam = null;
+                    gotThing(t);
+                }
+            } else {
+                t.pull = 0;
+                t.x = t.x + gapX(t.hx, t.x) * 0.05;
+                t.y = t.y + (t.hy - t.y) * 0.05;
+            }
+            wrapX(t);
+        }
+    }
+
+    function gotThing(t) {
+        puff(ship.x, ship.y, "#ffe27a", 18, 2.4);
+        melody([659, 784, 988, 1319], 0.08);
+        if (zone.type === "land") {
+            trip.carry.push(t);
+            if (zone.things.length === 0) { toast("ぜんぶ みつけた！ うえに とびだして うちゅうへ もどろう", 260); }
+            else if (t.friend) { toast("なかまの " + FRIENDS[t.id][0] + "を みつけた！ もちかえるまで がんばれ", 170); }
+            else { toast(ITEMS[t.id][0] + "を ゲット！", 130); }
+        } else {
+            save.items.push(t.id);
+            trip.got.push(t);
+            store();
+            toast("ひみつの おたから「" + ITEMS[t.id][0] + "」！！", 200);
+        }
+    }
+
+    // =====================================================
+    // 12. ほしごとの しかけ
+    // =====================================================
+    function updateGimmick() {
+        const p = zone.planet;
+        zone.wind = 0;
+        zone.storm = 0;
+
+        // すなあらし・とっぷう
+        if (p.wind !== undefined) {
+            const long = (p.wind === "dust") ? 620 : 430;
+            const t = zone.age % long;
+            const dir = (Math.floor(zone.age / long) % 2 === 0) ? 1 : -1;
+            const start = long * 0.55;
+            if (t === Math.floor(start - 90)) { toast(p.wind === "dust" ? "すなあらしが くるぞ！" : "とっぷうが くるぞ！", 90); sound(200, 0.8, "sawtooth", 0.05, 400); }
+            if (t > start) {
+                zone.storm = Math.max(0, Math.min(1, (t - start) / 40, (long - t) / 40));
+                // しまの かげや どうくつの なかは かぜが よわい
+                let shade = 1;
+                for (let k = 12; k < 70; k += 8) { if (solidAt(zone, ship.x - dir * k, ship.y)) { shade = 0.25; } }
+                zone.wind = dir * zone.storm * (p.wind === "dust" ? 0.022 : 0.04) * shade;
+                zone.stormDir = dir;
+            }
+        }
+
+        // あつさ
+        if (p.heat !== undefined) {
+            let up = false;
+            if (p.heat === "low") { up = ship.y > 190; }
+            else {
+                // ひなたは ゆっくり うごく。うえに いわが あれば ひかげ
+                zone.sun = (zone.age * 0.35) % zone.w;
+                up = Math.abs(gapX(ship.x, zone.sun)) < zone.w * 0.27;
+                for (let y = ship.y - 12; y > 0 && up; y -= 8) { if (solidAt(zone, ship.x, y)) { up = false; } }
+            }
+            const guard = (hasFriend("venus") ? 0.5 : 1) * (1 - save.lv.shield * 0.07);
+            ship.heat = Math.max(0, Math.min(100, ship.heat + (up ? 0.105 * guard : -0.5)));
+            if (ship.heat >= 100) { ship.heat = 55; ship.inv = 0; damage("あつすぎる！"); if (mode !== "play") { return; } }
+            if (up && ship.heat > 70 && frame % 30 === 0) { sound(900, 0.06, "square", 0.05); }
+        }
+
+        // もくせいの うずと かみなり
+        zone.swirls.forEach(function (s) {
+            const dx = gapX(ship.x, s.x), dy = ship.y - s.y, d = Math.hypot(dx, dy);
+            if (d < s.r) {
+                const k = 0.024 * (1 - d / s.r) * (hasFriend("uranus") ? 0.6 : 1);
+                ship.vx = ship.vx + (-dy / (d + 1) * s.spin * 1.2 - dx / (d + 1) * 0.5) * k;
+                ship.vy = ship.vy + (dx / (d + 1) * s.spin * 1.2 - dy / (d + 1) * 0.5) * k;
+            }
+        });
+        if (p.bolt === true) {
+            if (zone.age % 250 === 60) { zone.bolts.push({ x: ship.x + ship.vx * 30 + range(-70, 70), t: 0, seed: rnd(99) }); }
+            for (let i = zone.bolts.length - 1; i >= 0; i--) {
+                const b = zone.bolts[i];
+                b.t = b.t + 1;
+                if (b.t === 55) { shake = 6; sound(90, 0.5, "sawtooth", 0.12, 35); }
+                if (b.t >= 55 && b.t < 68 && Math.abs(gapX(b.x, ship.x)) < 13) { damage("かみなりだ！"); if (mode !== "play") { return; } }
+                if (b.t > 72) { zone.bolts.splice(i, 1); }
+            }
+        }
+
+        // かいおうせいの ダイヤの あめ
+        if (p.id === "neptune" && zone.age % 50 === 0 && zone.coins.length < 90) {
+            zone.coins.push({ x: ship.x + range(-240, 240), y: -8, value: 18, gem: true, vx: 0, vy: 0, fall: 1.1 });
+        }
+        if (p.id === "neptune" && zone.age % 55 === 40 && zone.rocks.length < 30) {
+            const k = addRock(zone, ship.x + range(-170, 170), -10, Math.random() < 0.4 ? 12 : 6, true);
+            k.vy = 1.5;
+            k.vx = zone.wind * 20;
+        }
+        for (let i = zone.rocks.length - 1; i >= 0; i--) {
+            const k = zone.rocks[i];
+            if (k.y > zone.h + 20 || k.y < -40 || solidAt(zone, k.x, k.y)) { puff(k.x, k.y, "#d4ecff", 5, 1.4); zone.rocks.splice(i, 1); }
+        }
+        // めいおうせいの ガス
+        zone.jets.forEach(function (j) {
+            j.t = (j.t + 1) % 260;
+            if (j.t > 170) {
+                if (frame % 2 === 0) { zone.fx.push({ x: j.x + range(-6, 6), y: j.y, vx: range(-0.3, 0.3), vy: range(-4, -2.4), life: 40, color: "#e4e8ff", size: 2 + rnd(3) }); }
+                if (Math.abs(gapX(j.x, ship.x)) < 15 && ship.y < j.y + 4 && ship.y > j.y - 125) { ship.vy = ship.vy - 0.13; }
+            }
+        });
+
+        // じめんの ない ほしで しずみすぎた
+        if (zone.open === true && ship.y > zone.h - 16) {
+            ship.y = zone.h - 16;
+            ship.vy = -3.4;
+            damage("ふかすぎる！ おしつぶされそう");
+            if (mode !== "play") { return; }
+        }
+        // うえに とびだすと うちゅうへ
+        if (ship.y < -14) { leaveLand(); }
+    }
+
+    // =====================================================
+    // 13. うちゅうでの できごと
+    // =====================================================
+    let skipPlanet = null;     // さっき はなれた ほし（すぐに また ひらかないように）
+
+    function useRings() {
+        zone.rings.forEach(function (r) {
+            if (r.used > 0) { r.used = r.used - 1; return; }
+            if (Math.abs(r.x - ship.x) < 9 && Math.abs(r.y - ship.y) < 25) {
+                r.used = 400;
+                ship.vx = ship.vx + ((ship.vx >= 0) ? 1.9 : -1.9);
+                ship.boost = Math.min(maxBoost(), ship.boost + 22);
+                puff(r.x, r.y, "#8ff0ff", 12, 2.2);
+                sound(520, 0.22, "square", 0.05, 1400);
+            }
+        });
+    }
+
+    function updateSpace() {
+        ship.y = Math.max(-SPACE_H, Math.min(SPACE_H, ship.y));
+        ship.x = Math.max(120, Math.min(SPACE_W - 80, ship.x));
+        useRings();
+
+        // たいようは あつい
+        if (Math.hypot(ship.x, ship.y) < 420) {
+            ship.heat = Math.min(100, ship.heat + 0.5);
+            if (ship.heat >= 100) { ship.heat = 50; damage("たいようが あつすぎる！"); if (mode !== "play") { return; } }
+        } else {
+            ship.heat = Math.max(0, ship.heat - 0.5);
+        }
+
+        // ほうきぼし
+        const c = zone.comet;
+        if (c !== null) {
+            c.x = c.x + c.vx;
+            c.y = c.y + c.vy;
+            if (c.x < 1200) { c.x = 9000; c.y = range(-240, 240); }
+            if (frame % 2 === 0) { zone.fx.push({ x: c.x + 6, y: c.y + range(-3, 3), vx: 1.4 + range(0, 0.8), vy: range(-0.25, 0.25), life: 44, color: ["#a4d4f0", "#eefaff", "#78b0f0"][rnd(3)], size: 1 + rnd(3) }); }
+            if (dist(c, ship) < 22) { zone.comet = null; gotThing({ id: "comet" }); }
+        }
+
+        // ほしに ちかづいた
+        [{ id: "earth", x: EARTH_X, y: 0, r: 32 }].concat(PLANETS).forEach(function (p) {
+            const d = Math.hypot(ship.x - p.x, ship.y - p.y);
+            if (skipPlanet === p.id) {
+                if (d > p.r + 46) { skipPlanet = null; }
+                return;
+            }
+            if (d < p.r + 13 && mode === "play") {
+                if (p.id === "earth") { showResult("おかえり！", 0); } else { showPlanet(p); }
+            }
+        });
+
+        // ブラックホール
+        const hd = Math.hypot(ship.x - HOLE_X, ship.y);
+        if (hd < 260 && mode === "play") {
+            if (save.friends.length >= PLANETS.length) {
+                ship.vx = ship.vx + (HOLE_X - ship.x) / hd * 0.05;
+                ship.vy = ship.vy - ship.y / hd * 0.05;
+                if (hd < 50) { showHole(); }
+            } else {
+                ship.vx = ship.vx - (HOLE_X - ship.x) / hd * 0.3;
+                ship.vy = ship.vy + ship.y / hd * 0.3;
+                if (frame % 40 === 0) { toast("ものすごい ちからで おしもどされる… なかまが 9にん そろわないと むりだ", 120); }
+            }
+        }
+        // ひみつの しんごう
+        if (frame % 100 === 0) {
+            zone.things.forEach(function (t) {
+                if (dist(t, ship) < 620 && dist(t, ship) > 90) {
+                    toast("ピピピ… " + (t.y > 0 ? "したの ほうから" : "うえの ほうから") + " なぞの しんごう", 90);
+                    melody([1319, 1319, 1568], 0.09);
+                }
+            });
+        }
+    }
+
+    function updateEscape() {
+        // うしろから せまってくる。はなれすぎると すこし はやくなる
+        const gap = ship.x - zone.hole;
+        zone.hole = zone.hole + 4.0 + ship.x / ESCAPE_W * 1.8 + Math.max(0, gap - 430) * 0.012;
+        ship.y = Math.max(-175, Math.min(175, ship.y));
+        useRings();
+        if (gap < 190) { shake = Math.max(shake, 3); }
+        if (gap < 74) { caught(); return; }
+        if (ship.x > ESCAPE_W) { finishGame(); }
+    }
+
+    // =====================================================
+    // 14. 1コマぶん すすめる
+    // =====================================================
+    let toastLeft = 0;
+    let guideStep = 0;
+
+    function update() {
+        frame = frame + 1;
+        if (toastLeft > 0) {
+            toastLeft = toastLeft - 1;
+            if (toastLeft === 0) { el("toast").classList.add("hide"); }
+        }
+        if (shake > 0) { shake = shake - 1; }
+        if (inBase === true) { updateBase(); return; }
+
+        zone.fx = zone.fx.filter(function (f) {
+            f.x = f.x + f.vx;
+            f.y = f.y + f.vy;
+            f.vx = f.vx * 0.96;
+            f.vy = f.vy * 0.96;
+            f.life = f.life - 1;
+            return f.life > 0;
+        });
+        zone.pops = zone.pops.filter(function (q) { q.y = q.y - 0.4; q.life = q.life - 1; return q.life > 0; });
+        if (mode !== "play") { return; }
+
+        zone.age = zone.age + 1;
+        if (ship.inv > 0) { ship.inv = ship.inv - 1; }
+        if (ship.cool > 0) { ship.cool = ship.cool - 1; }
+        if (holdBeam === true && ship.cool <= 0) { shoot(); }
+
+        moveShip();
+        // とちゅうで まどが ひらいたら、そこで とめる
+        const jobs = [{ land: updateGimmick, space: updateSpace, escape: updateEscape }[zone.type], updateRocks, updateFoes, updateShots, catchThings];
+        for (let i = 0; i < jobs.length; i++) {
+            if (mode !== "play") { return; }
+            jobs[i]();
+        }
+        if (mode !== "play") { return; }
+
+        // ねんりょうぎれ
+        if (ship.fuel <= 0 && zone.type !== "escape") {
+            ship.dry = ship.dry + 1;
+            if (ship.dry === 10) { toast("ねんりょうが なくなった！ SOSを おくっている…", 200); sound(300, 0.5, "square", 0.08, 100); }
+            if (ship.dry > 260) { rescue("ねんりょうが なくなった…"); }
+        } else {
+            ship.dry = 0;
+            if (ship.fuel < maxFuel() * 0.22 && frame % 90 === 0 && zone.type !== "escape") { sound(660, 0.09, "square", 0.05); }
+        }
+        guide();
+    }
+
+    // はじめての ひとへの せつめい
+    function guide() {
+        if (save.trips > 0 || save.items.length > 0) { return; }
+        if (zone.type === "space") {
+            if (guideStep === 0) { toast("ひだりを ゆびで おさえて うごかすと とぶよ。やじるしの さきが つき！", 420); guideStep = 1; }
+            if (guideStep === 1 && zone.age > 460) { toast("みぎの「ブースト」で ぐーんと かそく！", 260); guideStep = 2; }
+        } else if (zone.type === "land") {
+            if (guideStep < 3 && zone.age > 200) { toast("やじるしの さきに おたからが ある。ちかづくと じどうで すいよせる", 320); guideStep = 3; }
+            if (guideStep === 3 && zone.age > 620) { toast("どうくつの なかは ゆっくり そっとね", 260); guideStep = 4; }
+        }
+    }
+
+    // =====================================================
+    // 15. ほしに おりる・はなれる・ちきゅうに かえる
+    // =====================================================
+    function parkShip(x, y) {
+        ship.x = x;
+        ship.y = y;
+        ship.vx = 0;
+        ship.vy = 0;
+        ship.heat = 0;
+        ship.dry = 0;
+        camReady = false;
+    }
+    function refill() {
+        ship.fuel = maxFuel();
+        ship.heart = maxHeart();
+        ship.boost = maxBoost();
+        ship.bubble = hasFriend("saturn");
+    }
+
+    function showPlanet(p) {
+        mode = "menu";
+        letGo();
+        ship.vx = 0;
+        ship.vy = 0;
+        const base = hasFriend(p.friend);
+        if (base) { refill(); }
+        const left = p.items.filter(function (id) { return !hasItem(id); }).length + (base ? 0 : 1);
+        openPanel("<h2>" + p.name + "</h2><div class='detail'><canvas id='pic' width='130' height='130'></canvas><div>" +
+            "<p>" + p.fact + "</p><p>じゅうりょく：" + p.gtext + "</p><p class='power'>！ " + p.warn + "</p>" +
+            "<p>" + (left > 0 ? "みつかっていない もの：" + left + "こ" : "★ ここの ものは ぜんぶ みつけた") + (base ? "<br>ねんりょうと ハートを ほきゅうした！" : "") + "</p></div></div>" +
+            "<div class='row'><button class='btn green' id='landBtn'>" + (p.kind === "ground" ? "おりる" : "とつにゅう") + "</button>" +
+            "<button class='btn gray' id='passBtn'>とおりすぎる</button>" + (base ? "<button class='btn' id='warpBtn'>ちきゅうへ ワープ</button>" : "") + "</div>");
+        drawBallOn(el("pic"), p.id);
+        el("landBtn").onclick = function () { closePanel(); enterLand(p); };
+        el("passBtn").onclick = function () { closePanel(); skipPlanet = p.id; mode = "play"; };
+        if (base) { el("warpBtn").onclick = function () { closePanel(); showResult("おかえり！", 0); }; }
+    }
+
+    function enterLand(p) {
+        spaceZone = zone;
+        zone = makeLand(p);
+        parkShip(zone.start.x % zone.w, zone.start.y);
+        trip.carry = [];
+        ship.inv = 90;
+        mode = "play";
+        toast(p.warn, 170);
+        sound(700, 0.7, "sawtooth", 0.05, 120);
+    }
+
+    function leaveLand() {
+        const p = zone.planet;
+        const list = trip.carry;
+        trip.carry = [];
+        zone = spaceZone;
+        parkShip(p.x, p.y - p.r - 30);
+        ship.vy = -1;
+        ship.inv = 120;
+        skipPlanet = p.id;
+        sound(200, 0.6, "sawtooth", 0.06, 900);
+        if (list.length === 0) { mode = "play"; toast("うちゅうに もどった", 80); return; }
+
+        // もちだせた ものだけが じぶんの ものに なる
+        let html = "<h2>もちかえり せいこう！</h2>";
+        let bonus = 0;
+        const withFriend = list.some(function (t) { return t.friend; });
+        list.forEach(function (t) {
+            if (t.friend) { save.friends.push(t.id); } else { save.items.push(t.id); }
+            trip.got.push(t);
+            bonus = bonus + (t.friend ? 50 : 25) * p.tier;
+            html = html + "<div class='item'><canvas class='thing' width='24' height='24' style='width:56px;height:56px;flex:0 0 auto'></canvas><div><b>" + (t.friend ? "なかま「" + FRIENDS[t.id][0] + "」" : ITEMS[t.id][0]) + "</b>" +
+                "<span>" + (t.friend ? "パワー：" + FRIENDS[t.id][1] : ITEMS[t.id][1]) + "</span></div></div>";
+        });
+        trip.coins = trip.coins + bonus;
+        if (withFriend) {
+            refill();
+            html = html + "<p class='power'>" + p.name + "に ほきゅうきちが できた！ これからは ここから しゅっぱつ できるよ。</p>";
+            if (save.friends.length >= PLANETS.length) { html = html + "<p style='color:#ff9ab0'>なかまが 9にん そろった！ うちゅうの はての ブラックホールへ いける！</p>"; }
+        }
+        store();
+        html = html + "<p style='text-align:center;color:#ffe27a'>はっけん ボーナス +" + bonus + "</p><div class='row'><button class='btn green' id='okBtn'>つづける</button>" +
+            (hasFriend(p.friend) ? "<button class='btn' id='warpBtn'>ちきゅうへ ワープ</button>" : "") + "</div>";
+        mode = "menu";
+        letGo();
+        openPanel(html);
+        document.querySelectorAll(".thing").forEach(function (c, i) { drawThingOn(c, list[i]); });
+        melody([523, 659, 784, 1047, 784, 1047], 0.1);
+        el("okBtn").onclick = function () { closePanel(); mode = "play"; };
+        if (el("warpBtn") !== null) { el("warpBtn").onclick = function () { closePanel(); showResult("おかえり！", 0); }; }
+    }
+
+    function showResult(title, lost) {
+        mode = "menu";
+        letGo();
+        save.money = save.money + trip.coins;
+        save.trips = save.trips + 1;
+        store();
+        let html = "<h2>" + title + "</h2>";
+        if (title !== "おかえり！") { html = html + "<p>なかまの ふねが ちきゅうまで はこんでくれた。コインは はんぶん なくなった。</p>"; }
+        if (lost > 0) { html = html + "<p>もちだす まえの " + lost + "この おたからも おとしてしまった…</p>"; }
+        trip.got.forEach(function (t) { html = html + "<p class='power'>★ " + (t.friend ? "なかま「" + FRIENDS[t.id][0] + "」" : ITEMS[t.id][0]) + "</p>"; });
+        html = html + "<p style='font-size:22px;text-align:center;color:#ffe27a'>+" + trip.coins + " コイン</p><div class='row'><button class='btn green' id='okBtn'>OK</button></div>";
+        openPanel(html);
+        if (title === "おかえり！") { melody([523, 659, 784, 1047], 0.11); }
+        el("okBtn").onclick = function () { closePanel(); toTown(); };
+    }
+
+    function showMenu() {
+        if (mode !== "play") { return; }
+        mode = "menu";
+        letGo();
+        openPanel("<h2>ひとやすみ</h2><p style='text-align:center'>" + (zone.type === "escape" ? "ブラックホールから にげている とちゅうだ！" : "ここで かえると、コインは はんぶんに なるよ") + "</p>" +
+            "<div class='row'><button class='btn green' id='okBtn'>つづける</button><button class='btn gray' id='sosBtn'>" + (zone.type === "escape" ? "あきらめる" : "SOSで かえる") + "</button></div>");
+        el("okBtn").onclick = function () { closePanel(); mode = "play"; };
+        el("sosBtn").onclick = function () {
+            closePanel();
+            if (zone.type === "escape") { zone = spaceZone; showResult("おかえり！", 0); return; }
+            const lost = trip.carry.length;
+            trip.coins = Math.floor(trip.coins / 2);
+            trip.carry = [];
+            showResult("SOSで かえってきた", lost);
+        };
+    }
+
+    // =====================================================
+    // 16. さいごの だいだっしゅつ
+    // =====================================================
+    function showHole() {
+        mode = "menu";
+        letGo();
+        openPanel("<h2>ブラックホール</h2><p>9にんの なかまが さけんだ。「ぼくたちの ふるさとの ほしが、のみこまれそう！」</p>" +
+            "<p>ふるさとの ほしを ひっぱって、みぎへ みぎへ にげろ！ <span class='power'>ブーストと ひかりの わ</span>が たよりだ。</p>" +
+            "<div class='row'><button class='btn green' id='okBtn'>たすけに いく！</button><button class='btn gray' id='noBtn'>まだ やめておく</button></div>");
+        el("okBtn").onclick = function () { closePanel(); startEscape(); };
+        el("noBtn").onclick = function () { closePanel(); parkShip(HOLE_X - 420, 0); mode = "play"; };
+    }
+    function startEscape() {
+        if (zone.type !== "escape") { spaceZone = zone; }
+        zone = makeEscape();
+        parkShip(0, 0);
+        ship.vx = 2;
+        ship.face = 1;
+        ship.aim = { x: 1, y: 0 };
+        ship.inv = 60;
+        refill();
+        mode = "play";
+        toast("にげろーー！！ みぎへ！", 150);
+    }
+    function caught() {
+        mode = "menu";
+        letGo();
+        shake = 20;
+        sound(300, 1.2, "sawtooth", 0.12, 30);
+        const far = Math.max(0, Math.floor(ship.x / ESCAPE_W * 100));
+        openPanel("<h2>のみこまれた…</h2><p>でも なかまの ちからで、いりぐちまで もどってこられた。（" + far + "% まで すすんだ）</p>" +
+            "<p>エンジンや ブーストを かいぞうすると、にげやすくなるよ。</p>" +
+            "<div class='row'><button class='btn green' id='okBtn'>もういちど！</button><button class='btn gray' id='noBtn'>ちきゅうへ かえる</button></div>");
+        el("okBtn").onclick = function () { closePanel(); startEscape(); };
+        el("noBtn").onclick = function () { closePanel(); zone = spaceZone; showResult("おかえり！", 0); };
+    }
+    function finishGame() {
+        mode = "menu";
+        letGo();
+        save.cleared = true;
+        trip.coins = trip.coins + 3000;
+        store();
+        melody([523, 659, 784, 1047, 988, 1047, 1319, 1568, 1319, 1568, 2093], 0.14);
+        const rest = Object.keys(ITEMS).length - save.items.length;
+        openPanel("<h2>だいだっしゅつ せいこう！！</h2><p>ふるさとの ほしは たすかった！ 9にんの なかまは おおよろこび。きみは ほんものの うちゅうひこうしだ！</p>" +
+            "<p style='text-align:center;color:#ffe27a'>おれいの コイン +3000</p>" +
+            "<p class='power'>" + (rest > 0 ? "…ずかんには まだ " + rest + "この「？」が ある。ぜんぶ あつめると、うちゅうせんが きんいろに なるらしい。" : "ずかんも かんぺき！ うちゅうせんが きんいろに かがやいている。") + "</p>" +
+            "<div class='row'><button class='btn green' id='okBtn'>やったー！</button></div>");
+        el("okBtn").onclick = function () { closePanel(); zone = spaceZone; showResult("おかえり！", 0); };
+    }
+
+    // =====================================================
+    // 17. きち・かいぞう・ずかん
+    // =====================================================
+    let started = false;
+    let pets = [];
+
+    function el(id) { return document.getElementById(id); }
+    function openPanel(html) {
+        el("panel").innerHTML = html;
+        el("panel").scrollTop = 0;
+        el("cover").classList.remove("hide");
+    }
+    function closePanel() {
+        el("cover").classList.add("hide");
+        sound(660, 0.05, "square");
+    }
+    function toast(text, time) {
+        el("toast").textContent = text;
+        el("toast").classList.remove("hide");
+        toastLeft = time;
+    }
+    function showHud(on) {
+        ["hud", "acts", "zone"].forEach(function (id) { el(id).classList.toggle("hide", on === false); });
+        if (on === false) { el("stick").classList.add("hide"); }
+    }
+    function showTown(on) {
+        ["town", "townTop"].forEach(function (id) { el(id).classList.toggle("hide", on === false); });
+        el("title").classList.toggle("hide", on === false || started === true);
+    }
+
+    function toTown() {
+        mode = "town";
+        inBase = true;
+        zone = emptyZone("space");
+        toastLeft = 1;
+        showHud(false);
+        showTown(true);
+        syncTown();
+        pets = save.friends.map(function (id, i) {
+            return { id: id, x: 24 + (i * 47 + rnd(12)) % Math.max(60, W - 40), dir: rnd(2) === 0 ? 1 : -1, hop: rnd(60), rest: rnd(120) };
+        });
+    }
+    function updateBase() {
+        pets.forEach(function (p) {
+            p.hop = p.hop + 1;
+            if (p.rest > 0) { p.rest = p.rest - 1; return; }
+            p.x = p.x + p.dir * 0.35;
+            if (p.x < 14) { p.dir = 1; }
+            if (p.x > W - 14) { p.dir = -1; }
+            if (rnd(220) === 0) { p.rest = 60 + rnd(120); if (rnd(2) === 0) { p.dir = -p.dir; } }
+        });
+    }
+    function syncTown() {
+        el("coin").textContent = save.money + " コイン";
+        el("mute").textContent = save.mute ? "おと なし" : "おと あり";
+        el("who").textContent = playerName(slot, save);
+    }
+
+    // めざす ばしょに いちばん ちかい ほきゅうきちから しゅっぱつする
+    function startPoint(x) {
+        let best = { x: EARTH_X, y: 0, r: 32, id: "earth", name: "ちきゅう" };
+        PLANETS.forEach(function (p) {
+            if (hasFriend(p.friend) && Math.abs(p.x - x) < Math.abs(best.x - x)) { best = p; }
+        });
+        return best;
+    }
+    function fuelNeed(from, x) {
+        return Math.abs(from.x - x) / (PUSH * engine() / (1 - SPACE_DRAG)) * SPACE_FUEL;
+    }
+
+    function chooseGoal() {
+        mode = "menu";
+        let html = "<h2>どこへ いく？</h2><div class='list'>";
+        const order = PLANETS.slice().sort(function (a, b) { return a.tier - b.tier; });
+        order.forEach(function (p) {
+            const from = startPoint(p.x);
+            const far = fuelNeed(from, p.x) > maxFuel() * 0.8;
+            let mark = "";
+            p.items.forEach(function (id) { mark = mark + (hasItem(id) ? "★" : "☆"); });
+            mark = mark + (hasFriend(p.friend) ? "♥" : "♡");
+            const info = far ? "ねんりょうが たりないかも！" : "むずかしさ " + p.tier + " ・ " + from.name + "から";
+            html = html + "<div class='item'><div><b>" + p.name + " " + mark + "</b><span>" + info + "</span></div><button class='btn " + (far ? "gray" : "green") + "' data-goal='" + p.id + "'>いく</button></div>";
+        });
+        if (save.friends.length >= PLANETS.length) {
+            html = html + "<div class='item'><div><b>ブラックホール " + (save.cleared ? "★" : "！！") + "</b><span>さいごの だいだっしゅつ</span></div><button class='btn' data-goal='hole'>いく</button></div>";
+        }
+        openPanel(html + "</div><div class='row'><button class='btn gray' id='backBtn'>もどる</button></div>");
+        document.querySelectorAll("[data-goal]").forEach(function (b) {
+            b.onclick = function () { closePanel(); launch(b.dataset.goal); };
+        });
+        el("backBtn").onclick = function () { closePanel(); mode = "town"; };
+    }
+
+    function launch(id) {
+        started = true;
+        target = (id === "hole") ? { id: "hole", name: "ブラックホール", x: HOLE_X, y: 0, r: 40 } : planet(id);
+        const from = startPoint(target.x);
+        zone = makeSpace();
+        spaceZone = zone;
+        inBase = false;
+        trip = { coins: 0, carry: [], got: [] };
+        refill();
+        const dir = (target.x >= from.x) ? 1 : -1;
+        parkShip(from.x + dir * (from.r + 34), from.y);
+        skipPlanet = from.id;
+        if (from === target) {      // ほきゅうきちが あれば めのまえから
+            skipPlanet = null;
+            ship.x = from.x - from.r - 60;
+        }
+        ship.face = dir;
+        ship.aim = { x: dir, y: 0 };
+        ship.inv = 90;
+        guideStep = 0;
+        showTown(false);
+        showHud(true);
+        mode = "play";
+        toastLeft = 1;
+        letGo();
+        sound(80, 1, "sawtooth", 0.1, 400);
+    }
+
+    function showShop() {
+        mode = "menu";
+        let html = "<h2>うちゅうせん かいぞう　" + save.money + " コイン</h2><div class='list'>";
+        for (const key in SHOP) {
+            const s = SHOP[key];
+            const lv = save.lv[key];
+            const end = lv >= s.price.length;
+            let pips = "";
+            for (let i = 0; i < s.price.length; i++) { pips = pips + (i < lv ? "■" : "□"); }
+            html = html + "<div class='item'><div><b>" + s.name + "</b> <i class='pips' style='font-style:normal'>" + pips + "</i><span>" + s.note + "</span></div>" +
+                "<button class='btn' data-buy='" + key + "'" + ((end || save.money < s.price[lv]) ? " disabled" : "") + ">" + (end ? "さいこう！" : s.price[lv]) + "</button></div>";
+        }
+        const keep = el("panel").scrollTop;
+        openPanel(html + "</div><div class='row'><button class='btn gray' id='backBtn'>もどる</button></div>");
+        el("panel").scrollTop = keep;
+        document.querySelectorAll("[data-buy]").forEach(function (b) {
+            b.onclick = function () {
+                const form = shipForm();
+                buyItem(b.dataset.buy);
+                showShop();
+                if (shipForm() > form) { toast("うちゅうせんの かたちが パワーアップした！", 160); }
+            };
+        });
+        el("backBtn").onclick = function () { closePanel(); mode = "town"; syncTown(); };
+    }
+    function buyItem(key) {
+        const lv = save.lv[key];
+        const price = SHOP[key].price[lv];
+        if (price === undefined || save.money < price) { return false; }
+        save.money = save.money - price;
+        save.lv[key] = lv + 1;
+        store();
+        melody([784, 988, 1319], 0.07);
+        return true;
+    }
+
+    function drawBallOn(c, id) {
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = false;
+        const b = BALL[id].canvas;
+        const room = c.width * (id === "saturn" ? 0.5 : 0.96);
+        const w = b.width * Math.max(1, Math.floor(room / b.width));
+        const mid = c.width / 2;
+        const size = Math.min(w, room);
+        if (id === "saturn") { drawRing(g, mid, mid, size / 2, true); }
+        g.drawImage(b, Math.floor(mid - size / 2), Math.floor(mid - size / 2), size, size);
+        if (id === "saturn") { drawRing(g, mid, mid, size / 2, false); }
+    }
+    function drawThingOn(c, t) {
+        const img = t.friend ? SPR["f_" + t.id] : SPR["i_" + t.id];
+        c.getContext("2d").drawImage(img, Math.floor((c.width - img.width) / 2), Math.floor((c.height - img.height) / 2));
+    }
+    // まだ みつけていない ものは かげだけ みせる
+    function shadow(c) {
+        const g = c.getContext("2d");
+        g.globalCompositeOperation = "source-in";
+        g.fillStyle = "#5a588a";
+        g.fillRect(0, 0, c.width, c.height);
+    }
+
+    function showBook() {
+        mode = "menu";
+        const total = Object.keys(ITEMS).length + PLANETS.length;
+        const list = [];
+        let html = "<h2>うちゅう ずかん　" + (save.items.length + save.friends.length) + " / " + total + "</h2><div id='book'>";
+        const group = function (name, things) {
+            html = html + "<div class='planet'>" + name + "<div class='things'>";
+            things.forEach(function (t) { html = html + "<button data-thing='" + list.length + "'><canvas width='24' height='24'></canvas></button>"; list.push(t); });
+            html = html + "</div></div>";
+        };
+        PLANETS.forEach(function (p) {
+            group(p.name, [{ id: p.items[0], where: p.name }, { id: p.items[1], where: p.name }, { id: p.friend, friend: true, where: p.name }]);
+        });
+        group("うちゅうの どこか", EXTRA.map(function (id) { return { id: id, where: "うちゅうの どこか" }; }));
+        openPanel(html + "</div><div class='row'><button class='btn gray' id='backBtn'>もどる</button></div>");
+        document.querySelectorAll("[data-thing]").forEach(function (b, i) {
+            const t = list[i];
+            drawThingOn(b.firstChild, t);
+            if (!(t.friend ? hasFriend(t.id) : hasItem(t.id))) { shadow(b.firstChild); }
+            b.onclick = function () { sound(620, 0.05, "square"); showThing(t); };
+        });
+        el("backBtn").onclick = function () { closePanel(); mode = "town"; };
+    }
+    function showThing(t) {
+        const got = t.friend ? hasFriend(t.id) : hasItem(t.id);
+        const name = got ? (t.friend ? "なかま「" + FRIENDS[t.id][0] + "」" : ITEMS[t.id][0]) : "？？？";
+        const text = got ? (t.friend ? "<p class='power'>パワー：" + FRIENDS[t.id][1] + "</p><p>（このゲームだけの いきものだよ）</p>" : "<p>" + ITEMS[t.id][1] + "</p>") : "<p>まだ みつけていない</p>";
+        openPanel("<h2>" + name + "</h2><div class='detail'><canvas id='pic' width='24' height='24'></canvas><div><p>みつかる ばしょ：" + t.where + "</p>" + text + "</div></div>" +
+            "<div class='row'><button class='btn gray' id='backBtn'>もどる</button></div>");
+        drawThingOn(el("pic"), t);
+        if (got === false) { shadow(el("pic")); }
+        el("backBtn").onclick = function () { sound(660, 0.05, "square"); showBook(); };
+    }
+
+    // だれが あそぶかを えらぶ
+    function showPlayers() {
+        mode = "menu";
+        let html = "<h2>だれが あそぶ？</h2>";
+        for (let n = 1; n <= PLAYERS; n++) {
+            const data = (n === slot) ? save : readSave(n);
+            const blank = (data === null || (data.trips === 0 && data.name === ""));
+            const info = blank ? "あたらしく はじめる" : "たんけん " + data.trips + "かい ・ なかま " + data.friends.length + "にん";
+            html = html + "<div class='item'><canvas class='face' width='34' height='22' style='width:68px;height:44px'></canvas>" +
+                "<div><b class='pname'></b><span>" + info + "</span></div>" +
+                "<button class='btn green' data-player='" + n + "'>" + (blank ? "はじめる" : "あそぶ") + "</button></div>";
+        }
+        openPanel(html + "<div class='row'><button class='btn gray' id='backBtn'>もどる</button></div>" +
+            "<div class='row'><button class='mini' id='resetBtn'><span id='resetName'></span>の データを けして さいしょから</button></div>");
+        document.querySelectorAll(".face").forEach(function (c, i) { c.getContext("2d").drawImage(SHIPS[i][0], 0, 0); });
+        document.querySelectorAll(".pname").forEach(function (b, i) {
+            // なまえは ひとが いれた もじなので textContent で いれる
+            b.textContent = playerName(i + 1, (i + 1 === slot) ? save : readSave(i + 1));
+        });
+        document.querySelectorAll("[data-player]").forEach(function (b) {
+            b.onclick = function () {
+                const n = Number(b.dataset.player);
+                if (b.textContent === "はじめる") { askName(n); } else { changePlayer(n); }
+            };
+        });
+        el("resetName").textContent = playerName(slot, save);
+        // まちがえて おさないように、2かい おしたら けす
+        el("resetBtn").onclick = function () {
+            if (el("resetBtn").dataset.ok !== "1") {
+                el("resetBtn").dataset.ok = "1";
+                el("resetBtn").textContent = "ほんとうに ぜんぶ けす？ もういちど おすと けします";
+                return;
+            }
+            const keep = save.name;
+            save = newSave();
+            save.name = keep;
+            store();
+            started = false;
+            closePanel();
+            toTown();
+        };
+        el("backBtn").onclick = function () { closePanel(); mode = "town"; };
+    }
+    function askName(n) {
+        openPanel("<h2>なまえを おしえてね</h2>" +
+            "<div class='row'><input id='nameBox' maxlength='8' autocomplete='off' placeholder='プレーヤー" + n + "'></div>" +
+            "<div class='row'><button class='btn green' id='okBtn'>これで はじめる</button><button class='btn gray' id='backBtn'>もどる</button></div>");
+        const go = function () {
+            const name = el("nameBox").value.trim() || "プレーヤー" + n;
+            changePlayer(n);
+            save.name = name;
+            store();
+            syncTown();
+        };
+        el("okBtn").onclick = go;
+        el("nameBox").onkeydown = function (e) {
+            if (e.key === "Enter" && e.isComposing === false) { go(); }
+        };
+        el("backBtn").onclick = showPlayers;
+    }
+    function changePlayer(n) {
+        slot = n;
+        save = readSave(n) || newSave();
+        started = false;
+        try {
+            localStorage.setItem(SLOT_KEY, String(slot));
+        } catch (e) {
+            // ほぞんできない ばしょでは そのまま つづける
+        }
+        closePanel();
+        toTown();
+        melody([523, 659, 784], 0.08);
+    }
+
+    // =====================================================
+    // 18. がめんに かく
+    // =====================================================
+    const canvas = el("game");
+    const ctx = canvas.getContext("2d");
+    const dark = document.createElement("canvas");
+    const dctx = dark.getContext("2d");
+    let W = 420;
+    let H = 210;
+    let camX = 0;
+    let camY = 0;
+    let camReady = false;
+
+    // がめんの おおきさに あわせて、1ドットを なんばいに するか きめる
+    function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        const small = Math.min(innerWidth, innerHeight) * dpr;
+        const zoom = Math.max(1, Math.round(small / (innerWidth >= innerHeight ? 215 : 270)));
+        W = Math.ceil(innerWidth * dpr / zoom);
+        H = Math.ceil(innerHeight * dpr / zoom);
+        canvas.width = W;
+        canvas.height = H;
+        canvas.style.width = (W * zoom / dpr) + "px";
+        canvas.style.height = (H * zoom / dpr) + "px";
+        dark.width = W;
+        dark.height = H;
+        ctx.imageSmoothingEnabled = false;
+        camReady = false;
+    }
+
+    function moveCamera() {
+        const look = (zone.type === "land") ? 16 : 26;
+        let tx = ship.x + ship.vx * look - W / 2;
+        let ty = ship.y + ship.vy * look * 0.6 - H / 2;
+        const tall = function (top, bottom) {      // せかいが がめんより ちいさいときは まんなかに
+            ty = (H > bottom - top) ? (top + bottom - H) / 2 : Math.max(top, Math.min(bottom - H, ty));
+        };
+        if (zone.type === "land") { tall(-50, LAND_H); }
+        if (zone.type === "space") { tall(-SPACE_H - 40, SPACE_H + 40); }
+        if (zone.type === "escape") { tx = ship.x - W * 0.36; tall(-200, 200); }
+        if (camReady === false) { camX = tx; camY = ty; camReady = true; }
+        if (zone.wrap > 0) {      // ほしを ひとまわりして はしを こえたとき
+            camX = camX + Math.round((tx - camX) / zone.wrap) * zone.wrap;
+        }
+        camX = camX + (tx - camX) * 0.1;
+        camY = camY + (ty - camY) * 0.1;
+    }
+
+    // せかいの ばしょ → がめんの ばしょ
+    function sx(x, ox) {
+        let v = x - ox;
+        if (zone.wrap > 0) { v = v - Math.floor((v + zone.wrap / 2 - W / 2) / zone.wrap) * zone.wrap; }
+        return Math.floor(v);
+    }
+
+    function drawDots(ox, oy, part) {
+        const n = Math.floor(STARS.length * part);
+        for (let i = 0; i < n; i++) {
+            const s = STARS[i];
+            const x = ((s.x - ox * s.far) % 600 + 600) % 600, y = ((s.y - oy * s.far) % 600 + 600) % 600;
+            if ((frame + s.blink) % 200 < 8) { continue; }
+            ctx.fillStyle = s.color;
+            for (let xx = x; xx < W; xx += 600) { for (let yy = y; yy < H; yy += 600) { ctx.fillRect(Math.floor(xx), Math.floor(yy), 1, 1); } }
+        }
+    }
+    function drawStars(ox, oy) {
+        const nx = -(((ox * 0.06) % 256 + 256) % 256), ny = -(((oy * 0.06) % 256 + 256) % 256);
+        for (let y = ny; y < H; y += 256) { for (let x = nx; x < W; x += 256) { ctx.drawImage(NEBULA, Math.floor(x), Math.floor(y)); } }
+        drawDots(ox, oy, 1);
+    }
+
+    // どせいの わ（back=おくの はんぶん）
+    function drawRing(g, cx, cy, r, back) {
+        const colors = ["#b8a070", "#e8d4a0", "#8c7850", "#d8c090"];
+        for (let i = 0; i < 4; i++) {
+            const a = r * (1.32 + i * 0.15), b = a * 0.24;
+            g.fillStyle = colors[i];
+            for (let x = -Math.floor(a); x <= a; x++) {
+                const y = b * Math.sqrt(Math.max(0, 1 - x * x / (a * a)));
+                g.fillRect(Math.floor(cx + x), Math.floor(cy + (back ? -y : y) + x * 0.12), 1, Math.max(1, Math.round(r * 0.045)));
+            }
+        }
+    }
+
+    function label(text, x, y) {
+        ctx.font = "16px DotGothic16, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0c0a1a";
+        ctx.fillText(text, Math.floor(x) + 1, Math.floor(y) + 1);
+        ctx.fillStyle = "#e4e8ff";
+        ctx.fillText(text, Math.floor(x), Math.floor(y));
+        ctx.textAlign = "left";
+    }
+
+    function drawHole(x, y, r) {
+        for (let i = 0; i < 90; i++) {
+            const a = i * 0.7 + frame * (0.02 + (i % 5) * 0.006), d = r * (1.05 + (i % 9) * 0.13);
+            ctx.fillStyle = ["#ff9a3c", "#ffd070", "#ff5a7a", "#c878ff"][i % 4];
+            ctx.fillRect(Math.floor(x + Math.cos(a) * d * 1.35), Math.floor(y + Math.sin(a) * d * 0.55), 2 + i % 3, 2);
+        }
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 6.3);
+        ctx.fill();
+        ctx.fillStyle = "#ffe0a0";
+        for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283; ctx.fillRect(Math.floor(x + Math.cos(a) * r), Math.floor(y + Math.sin(a) * r), 2, 1); }
+    }
+
+    function drawPlanets(ox, oy) {
+        const put = function (id, name, x, y, r) {
+            const px = Math.floor(x - ox), py = Math.floor(y - oy);
+            if (px < -r * 3 || px > W + r * 3 || py < -r * 3 || py > H + r * 3) { return; }
+            const b = BALL[id];
+            spinBall(b, (id === "pluto") ? 0.003 : 0.008);
+            if (id === "sun") {
+                ctx.fillStyle = "rgba(255, 160, 40, 0.1)";
+                for (let i = 3; i > 0; i--) { ctx.beginPath(); ctx.arc(px, py, r + i * 13 + Math.sin(frame * 0.05 + i) * 3, 0, 6.3); ctx.fill(); }
+            }
+            if (id === "saturn") { drawRing(ctx, px, py, r, true); }
+            ctx.drawImage(b.canvas, px - b.r, py - b.r);
+            if (id === "saturn") { drawRing(ctx, px, py, r, false); }
+            if (id === "earth" || hasFriend(id)) {       // ほきゅうきちの はた
+                ctx.fillStyle = "#ffffff"; ctx.fillRect(px, py - r - 13, 1, 12);
+                ctx.fillStyle = (frame % 60 < 30) ? "#54c890" : "#7ce8b0"; ctx.fillRect(px + 1, py - r - 13, 8, 5);
+            }
+            label(name, px, py + r + 16);
+        };
+        put("sun", "たいよう", 0, 0, 120);
+        put("earth", "ちきゅう", EARTH_X, 0, 32);
+        PLANETS.forEach(function (p) { put(p.id, p.name, p.x, p.y, p.r); });
+        const hx = HOLE_X - ox;
+        if (hx > -120 && hx < W + 120) { drawHole(hx, -oy, 40); }
+    }
+
+    // ほしの うえの はいけい
+    function drawLandBack(ox, oy) {
+        const p = zone.planet;
+        const cols = [p.sky[0], p.sky[1], p.sky[2]];
+        ctx.fillStyle = cols[0];
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 1; i < 3; i++) {
+            const y = Math.floor(-50 + i * 90 - oy * 0.6);
+            ctx.fillStyle = cols[i];
+            ctx.fillRect(0, y, W, H);
+            // さかいめを ちらして なめらかに
+            ctx.fillStyle = cols[i - 1];
+            for (let x = 0; x < W; x += 4) { ctx.fillRect(x, y, 2, 2); ctx.fillRect(x + 2, y + 4, 1, 2); }
+            ctx.fillStyle = cols[i];
+            for (let x = 0; x < W; x += 4) { ctx.fillRect(x + 2, y - 3, 2, 2); ctx.fillRect(x, y - 7, 1, 2); }
+        }
+        if (["moon", "mercury", "pluto", "saturn"].indexOf(p.id) >= 0) { drawDots(ox * 0.3, oy * 0.3, 0.8); }
+        if (p.id === "moon") { ctx.drawImage(BALL.earth.canvas, Math.floor(Math.max(W * 0.72, W / 2 + 62)), 34); }
+        if (p.id === "mercury" && zone.sun !== undefined) { ctx.drawImage(BALL.sun.canvas, sx(zone.sun, ox) - 60, -70 - Math.floor(oy * 0.3), 120, 120); }
+        if (p.id === "pluto") { ctx.fillStyle = "#fff6d0"; ctx.fillRect(Math.floor(W * 0.3), 30, 3, 3); ctx.fillRect(Math.floor(W * 0.3) - 2, 31, 7, 1); }
+        if (p.id === "saturn") {
+            ctx.drawImage(BALL.saturn.canvas, Math.floor(W * 0.72 - 75), Math.floor(H * 0.4 - 75), 150, 150);
+            for (let i = 0; i < 9; i++) { ctx.fillStyle = ["#5c5070", "#7a6c8c", "#4a4060"][i % 3]; ctx.fillRect(0, Math.floor(150 + i * 38 - oy * 0.85), W, 3 + i % 3 * 3); }
+        }
+        if (p.kind === "gas") {
+            for (let i = 0; i < 9; i++) {
+                const y = 60 + i * 52 - oy * 0.85;
+                ctx.fillStyle = ["#d8a078", "#b87850", "#f0c8a0"][i % 3];
+                for (let x = 0; x < W; x += 4) { ctx.fillRect(x, Math.floor(y + Math.sin((x + ox * 0.6) * 0.02 + i * 2) * 7), 4, 11 + (i % 3) * 5); }
+            }
+        }
+        if (p.kind === "ground" || p.kind === "island" || p.kind === "pillar") {      // とおくの やま
+            ctx.fillStyle = p.hill;
+            for (let x = 0; x < W; x += 2) {
+                const t = x + ox * 0.35;
+                const h = 40 + 22 * Math.sin(t * 0.018) + 12 * Math.sin(t * 0.047 + 2) + ((p.kind === "ground") ? 0 : 30);
+                const y = Math.floor(205 - h - oy * 0.7);
+                ctx.fillRect(x, y, 2, Math.max(0, H - y));
+            }
+        }
+        if (p.heat === "sun" && zone.sun !== undefined) {      // ひなた
+            const s = sx(zone.sun, ox), w = zone.w * 0.27;
+            ctx.fillStyle = "rgba(255, 200, 90, 0.13)";
+            for (let k = 0; k < 3; k++) { ctx.fillRect(Math.floor(s - w + k * 8), 0, Math.floor(w * 2 - k * 16), H); }
+        }
+    }
+
+    function drawSwirls(ox, oy) {
+        zone.swirls.forEach(function (s) {
+            const x = sx(s.x, ox), y = s.y - oy;
+            if (x < -140 || x > W + 140) { return; }
+            for (let i = 0; i < 130; i++) {
+                const t = i / 130, d = t * s.r, a = i * 0.32 * s.spin + frame * 0.03 * s.spin * (1.6 - t);
+                ctx.fillStyle = ["#fff0d8", "#c85a3c", "#e89060"][i % 3];
+                ctx.fillRect(Math.floor(x + Math.cos(a) * d), Math.floor(y + Math.sin(a) * d * 0.7), 3 + i % 4, 2);
+            }
+        });
+    }
+
+    const DIGITS = {
+        "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"], "2": ["111", "001", "111", "100", "111"],
+        "3": ["111", "001", "111", "001", "111"], "4": ["101", "101", "111", "001", "001"], "5": ["111", "100", "111", "001", "111"],
+        "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "010", "010", "010"], "8": ["111", "101", "111", "101", "111"],
+        "9": ["111", "101", "111", "001", "111"], "+": ["000", "010", "111", "010", "000"]
+    };
+    function drawText(text, cx, cy, color) {
+        const x0 = Math.floor(cx - text.length * 2);
+        for (let pass = 0; pass < 2; pass++) {
+            ctx.fillStyle = (pass === 0) ? "#0c0a1a" : color;
+            const o = (pass === 0) ? 1 : 0;
+            for (let i = 0; i < text.length; i++) {
+                const d = DIGITS[text[i]];
+                if (d === undefined) { continue; }
+                for (let y = 0; y < 5; y++) { for (let x = 0; x < 3; x++) { if (d[y][x] === "1") { ctx.fillRect(x0 + i * 4 + x + o, Math.floor(cy) + y + o, 1, 1); } } }
+            }
+        }
+    }
+
+    function drawCenter(img, x, y) {
+        ctx.drawImage(img, Math.floor(x - img.width / 2), Math.floor(y - img.height / 2));
+    }
+
+    function drawShip(x, y) {
+        if (ship.heart <= 0) { return; }
+        if (zone.type === "escape") {      // ひっぱっている ふるさとの ほし
+            const hx = x - 34 - ship.vx * 2, hy = y - ship.vy * 3;
+            ctx.fillStyle = "#b6e6ff";
+            for (let i = 0; i < 8; i++) { ctx.fillRect(Math.floor(mix(x - 12, hx + 9, i / 8)), Math.floor(mix(y, hy, i / 8)), 2, 1); }
+            ctx.drawImage(BALL.pluto.canvas, Math.floor(hx - 11), Math.floor(hy - 11), 22, 22);
+        }
+        if (ship.inv > 0 && Math.floor(ship.inv / 4) % 2 === 0) { return; }
+        const img = shipImage();
+        ctx.save();
+        ctx.translate(Math.floor(x), Math.floor(y));
+        ctx.scale(ship.face, 1);
+        ctx.rotate(Math.round(ship.tilt * 6) / 6);
+        ctx.drawImage(img, -Math.floor(img.width / 2), -Math.floor(img.height / 2));
+        ctx.restore();
+        if (ship.bubble === true) {
+            ctx.fillStyle = (frame % 20 < 10) ? "#c0b0e4" : "#e8e0ff";
+            for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + frame * 0.02; ctx.fillRect(Math.floor(x + Math.cos(a) * 21), Math.floor(y + Math.sin(a) * 15), 1, 1); }
+        }
+    }
+
+    function drawArrowTo(x, y, dx, dy, color, r) {
+        const a = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.translate(Math.floor(x + Math.cos(a) * r), Math.floor(y + Math.sin(a) * r));
+        ctx.rotate(a);
+        ctx.fillStyle = "#0c0a1a"; ctx.fillRect(-6, -3, 7, 6); ctx.fillRect(0, -6, 3, 12); ctx.fillRect(3, -4, 3, 8); ctx.fillRect(6, -2, 2, 4);
+        ctx.fillStyle = color; ctx.fillRect(-5, -2, 6, 4); ctx.fillRect(1, -4, 2, 8); ctx.fillRect(3, -2, 3, 4);
+        ctx.restore();
+    }
+
+    // つぎに いく ところを やじるしで おしえる
+    function drawGuide(x, y) {
+        const r = 34 + Math.sin(frame * 0.12) * 2;
+        if (zone.type === "space" && target !== null) {
+            const done = target.id !== "hole" && hasFriend(target.friend) && target.items.every(hasItem);
+            const to = done ? { x: EARTH_X, y: 0, r: 32 } : target;
+            const dx = to.x - ship.x, dy = to.y - ship.y;
+            if (Math.hypot(dx, dy) > to.r + 50) { drawArrowTo(x, y, dx, dy, "#ffe27a", r); }
+        }
+        if (zone.type === "land") {
+            let best = null;
+            const free = zone.things.filter(function (t) { return t.caged !== true; });
+            const list = (free.length > 0 || zone.things.length === 0) ? free : zone.foes.filter(function (f) { return f.guard === true; });
+            list.forEach(function (t) { if (best === null || dist(t, ship) < dist(best, ship)) { best = t; } });
+            if (best !== null && best.guard === true) { drawArrowTo(x, y, gapX(best.x, ship.x), best.y - ship.y, "#ff6a78", r); }
+            else if (best === null) { drawArrowTo(x, y, 0, -1, "#8ff0ff", r); }
+            else if (dist(best, ship) > 60) { drawArrowTo(x, y, gapX(best.x, ship.x), best.y - ship.y, best.friend ? "#ff9ab0" : "#ffe27a", r); }
+        }
+    }
+
+    // うえに でる たいようけいの ちず
+    function drawMap() {
+        const w = Math.floor(Math.min(190, W * 0.4)), x0 = Math.floor((W - w) / 2), y = (W > H) ? 9 : 100;
+        const at = function (x) { return Math.floor(x0 + x / SPACE_W * w); };
+        ctx.fillStyle = "rgba(12, 10, 26, 0.6)"; ctx.fillRect(x0 - 5, y - 6, w + 10, 14);
+        ctx.fillStyle = "#5a5f80"; ctx.fillRect(x0, y, w, 1);
+        ctx.fillStyle = "#ffb030"; ctx.fillRect(at(0) - 1, y - 2, 4, 5);
+        ctx.fillStyle = "#4a9af0"; ctx.fillRect(at(EARTH_X) - 1, y - 1, 3, 3);
+        PLANETS.forEach(function (p) {
+            ctx.fillStyle = hasFriend(p.friend) ? "#54e890" : "#b8bccc";
+            const s = p.r > 30 ? 3 : 2;
+            ctx.fillRect(at(p.x) - 1, y - (s === 3 ? 1 : 0), s, s);
+        });
+        if (target !== null && frame % 40 < 28) { ctx.fillStyle = "#ffe27a"; ctx.fillRect(at(target.x) - 1, y - 5, 3, 2); }
+        ctx.fillStyle = "#ff5a5a"; ctx.fillRect(at(ship.x) - 1, y + 4, 3, 3); ctx.fillRect(at(ship.x), y + 3, 1, 1);
+    }
+
+    function drawBase() {
+        drawStars(frame * 0.4, 0);
+        const g = Math.floor(H * 0.68);
+        spinBall(BALL.moon, 0.004);
+        ctx.drawImage(BALL.moon.canvas, Math.floor(W * 0.82), Math.floor(g * (W > H ? 0.32 : 0.5)), 40, 40);
+        if (save.cleared) { ctx.drawImage(BALL.pluto.canvas, Math.floor(W * 0.08), Math.floor(g * 0.36), 30, 30); }
+        // じめん
+        ctx.fillStyle = "#1c3a4c";
+        for (let x = 0; x < W; x += 2) { const h = 22 + 9 * Math.sin(x * 0.03) + 5 * Math.sin(x * 0.081); ctx.fillRect(x, Math.floor(g - h), 2, h + 2); }
+        ctx.fillStyle = "#2c6a4c"; ctx.fillRect(0, g, W, H - g);
+        ctx.fillStyle = "#54a868"; ctx.fillRect(0, g, W, 3);
+        ctx.fillStyle = "#1c4a3c"; ctx.fillRect(0, g + 22, W, H);
+        for (let x = 0; x < W; x += 9) { ctx.fillRect(x + (x * 7) % 5, g + 6 + (x * 13) % 11, 3, 1); }
+        // かんせいとう
+        const bx = Math.floor(W * 0.16);
+        ctx.fillStyle = "#8d93a6"; ctx.fillRect(bx, g - 54, 16, 54); ctx.fillStyle = "#c9d0de"; ctx.fillRect(bx, g - 54, 6, 54);
+        ctx.fillStyle = "#5a5f70"; ctx.fillRect(bx - 9, g - 72, 34, 20); ctx.fillStyle = "#4aa8e8"; ctx.fillRect(bx - 6, g - 68, 28, 9); ctx.fillStyle = "#b6e6ff"; ctx.fillRect(bx - 6, g - 68, 28, 2);
+        ctx.fillStyle = "#c9d0de"; ctx.fillRect(bx + 7, g - 86, 2, 14); ctx.fillStyle = (frame % 60 < 30) ? "#ff4a4a" : "#7a2028"; ctx.fillRect(bx + 6, g - 89, 4, 4);
+        // はっしゃだいと うちゅうせん
+        const cx = Math.floor(W / 2);
+        ctx.fillStyle = "#5a5f70"; ctx.fillRect(cx - 36, g - 6, 72, 6); ctx.fillStyle = "#9aa2b4"; ctx.fillRect(cx - 36, g - 7, 72, 2);
+        for (let i = 0; i < 6; i++) { ctx.fillStyle = (i % 2 === 0) ? "#ffd23c" : "#2c2a3a"; ctx.fillRect(cx - 34 + i * 12, g - 4, 8, 3); }
+        const img = shipImage();
+        ctx.drawImage(img, cx - img.width, g - 7 - img.height * 2 + Math.floor(Math.sin(frame * 0.05) * 1.5), img.width * 2, img.height * 2);
+        ctx.drawImage(KID, cx + 46, g - 16 - (Math.floor(frame / 30) % 2));
+        // なかまたち
+        pets.forEach(function (p) {
+            const up = (p.rest > 0) ? 0 : Math.abs(Math.sin(p.hop * 0.13)) * 7;
+            drawCenter(SPR["f_" + p.id], p.x, g + 7 - up);
+        });
+    }
+
+    function drawDark(x, y, ox, oy) {
+        dctx.globalCompositeOperation = "source-over";
+        dctx.clearRect(0, 0, W, H);
+        dctx.fillStyle = "rgba(3, 3, 9, 0.95)";
+        dctx.fillRect(0, 0, W, H);
+        dctx.globalCompositeOperation = "destination-out";
+        const hole = function (hx, hy, r) {
+            for (let i = 0; i < 4; i++) {
+                dctx.fillStyle = "rgba(0, 0, 0, " + [0.3, 0.45, 0.7, 1][i] + ")";
+                dctx.beginPath();
+                dctx.arc(hx, hy, r * (1.35 - i * 0.14), 0, 6.3);
+                dctx.fill();
+            }
+        };
+        hole(x + ship.face * 14, y, 62);
+        zone.things.forEach(function (t) { hole(sx(t.x, ox), t.y - oy, 13); });
+        zone.shots.concat(zone.bullets).forEach(function (s) { hole(sx(s.x, ox), s.y - oy, 14); });
+        ctx.drawImage(dark, 0, 0);
+    }
+
+    function draw() {
+        if (inBase === true) { drawBase(); return; }
+        moveCamera();
+        const ox = Math.floor(camX) + ((shake > 0) ? rnd(5) - 2 : 0);
+        const oy = Math.floor(camY) + ((shake > 0) ? rnd(5) - 2 : 0);
+
+        // --- はいけい ---
+        if (zone.type === "land") {
+            drawLandBack(ox, oy);
+            drawSwirls(ox, oy);
+            if (zone.image !== undefined) {
+                const x = -(((ox % LAND_W) + LAND_W) % LAND_W);
+                for (let xx = x; xx < W; xx += LAND_W) { ctx.drawImage(zone.image, xx, -oy); }
+            }
+            if (zone.open === true) {      // したの ほうは くらい
+                ctx.fillStyle = "rgba(10, 4, 14, 0.3)";
+                for (let i = 0; i < 5; i++) { ctx.fillRect(0, Math.floor(LAND_H - 60 - oy + i * 13), W, H * 2); }
+            }
+            if (LAND_H - oy < H) { ctx.fillStyle = "#0c0a1a"; ctx.fillRect(0, LAND_H - oy, W, H); }
+        } else {
+            drawStars(ox, oy);
+            if (zone.type === "space") { drawPlanets(ox, oy); }
+        }
+        if (zone.type === "escape") {
+            const hx = zone.hole - ox;
+            ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, Math.max(0, hx - 40), H);
+            drawHole(hx - 90, -oy, 130);
+            if (ESCAPE_W - ox < W) { ctx.fillStyle = "#ffffff"; ctx.fillRect(ESCAPE_W - ox, 0, 6, H); ctx.fillStyle = "rgba(180, 230, 255, 0.35)"; ctx.fillRect(ESCAPE_W - ox, 0, W, H); }
+        }
+
+        // --- もの ---
+        const seen = function (x, y, m) { return x > -m && x < W + m && y > -m && y < H + m; };
+        zone.rings.forEach(function (r) {
+            const x = r.x - ox, y = r.y - oy;
+            if (seen(x, y, 30) === false) { return; }
+            for (let i = 0; i < 22; i++) {
+                const a = i / 22 * 6.283;
+                ctx.fillStyle = (r.used > 0) ? "#3a3c60" : (((i + Math.floor(frame / 3)) % 6 < 3) ? "#8ff0ff" : "#ffffff");
+                ctx.fillRect(Math.floor(x + Math.cos(a) * 8), Math.floor(y + Math.sin(a) * 25), 2, 2);
+            }
+        });
+        zone.coins.forEach(function (c) {
+            const x = sx(c.x, ox), y = c.y - oy + Math.sin(frame * 0.07 + c.x) * 1.5;
+            if (seen(x, y, 10) === false) { return; }
+            if (c.big === true) { ctx.drawImage(SPR.gem, x - 9, Math.floor(y - 10), 18, 20); } else { drawCenter(c.gem ? SPR.gem : SPR.coin, x, y); }
+        });
+        zone.cans.forEach(function (c) {
+            const x = sx(c.x, ox), y = c.y - oy + Math.sin(frame * 0.06) * 2;
+            if (seen(x, y, 12)) { drawCenter(c.heart ? SPR.heart : SPR.can, x, y); }
+        });
+        zone.things.forEach(function (t) {
+            const x = sx(t.x, ox), y = t.y - oy;
+            if (seen(x, y, 40) === false) { return; }
+            if (t.id === "itokawa") { ctx.drawImage(SPR.i_itokawa, x - 24, Math.floor(y) - 24, 48, 48); return; }
+            const glow = 13 + Math.sin(frame * 0.08) * 2;
+            ctx.fillStyle = t.friend ? "#ff9ab0" : "#ffe27a";
+            for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + frame * 0.03; ctx.fillRect(Math.floor(x + Math.cos(a) * glow), Math.floor(y + Math.sin(a) * glow), 2, 2); }
+            drawCenter(t.friend ? SPR["f_" + t.id] : SPR["i_" + t.id], x, y + (t.caged ? 0 : Math.sin(frame * 0.06) * 1.5));
+            if (t.caged === true) {      // かいぞくの おり
+                const cy = Math.floor(y);
+                for (let i = 0; i < 6; i++) { ctx.fillStyle = "#0c0a1a"; ctx.fillRect(x - 17 + i * 7, cy - 17, 3, 32); ctx.fillStyle = "#c870ff"; ctx.fillRect(x - 17 + i * 7, cy - 17, 1, 32); }
+                ctx.fillStyle = "#7a4aa0"; ctx.fillRect(x - 19, cy - 19, 40, 4); ctx.fillRect(x - 19, cy + 13, 40, 4);
+            }
+        });
+        if (zone.comet !== null) { drawCenter(SPR.i_comet, zone.comet.x - ox, zone.comet.y - oy); }
+        zone.rocks.forEach(function (k) {
+            const x = sx(k.x, ox), y = k.y - oy;
+            if (seen(x, y, 16)) { drawCenter(k.img, x, y); }
+        });
+        zone.foes.forEach(function (f) {
+            const x = sx(f.x, ox), y = Math.floor(f.y - oy + (f.bob || 0));
+            if (seen(x, y, 20) === false) { return; }
+            if (f.mine === true) {
+                ctx.fillStyle = "#0c0a1a"; ctx.fillRect(x - 7, y - 7, 14, 14); ctx.fillRect(x - 1, y - 11, 2, 22); ctx.fillRect(x - 11, y - 1, 22, 2);
+                ctx.fillStyle = "#6a4a8c"; ctx.fillRect(x - 6, y - 6, 12, 12); ctx.fillStyle = "#9a78c0"; ctx.fillRect(x - 6, y - 6, 12, 3);
+                ctx.fillStyle = (frame % 30 < 15) ? "#ff4a4a" : "#ffb0b0"; ctx.fillRect(x - 2, y - 1, 4, 4);
+            } else {
+                const img = SPR[f.img], k = f.boss ? 2 : 1;
+                ctx.drawImage(img, Math.floor(x - img.width * k / 2), Math.floor(y - img.height * k / 2 + Math.sin(frame * 0.08 + f.seed) * 2), img.width * k, img.height * k);
+                if (f.guard === true) {
+                    const w = f.boss ? 50 : 22, top = y - (f.boss ? 26 : 15);
+                    ctx.fillStyle = "#0c0a1a"; ctx.fillRect(x - w / 2 - 1, top - 1, w + 2, 5);
+                    ctx.fillStyle = "#c870ff"; ctx.fillRect(x - w / 2, top, Math.max(0, w * f.hp / f.full), 3);
+                }
+            }
+            if (f.flash > 0) { f.flash = f.flash - 1; ctx.fillStyle = "rgba(255, 255, 255, 0.6)"; ctx.fillRect(x - 10, y - 6, 20, 12); }
+        });
+        zone.shots.forEach(function (s) {
+            const x = sx(s.x, ox), y = Math.floor(s.y - oy);
+            ctx.fillStyle = "#8ff0ff"; ctx.fillRect(Math.floor(x - s.vx), Math.floor(y - s.vy), 3, 3);
+            ctx.fillStyle = "#4aa8e8"; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y - 1, 3, 3);
+        });
+        zone.bullets.forEach(function (b) {
+            const x = sx(b.x, ox), y = Math.floor(b.y - oy);
+            ctx.fillStyle = "#c02848"; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = (frame % 10 < 5) ? "#ff8aa0" : "#ffffff"; ctx.fillRect(x - 2, y - 2, 4, 4);
+        });
+        zone.fx.forEach(function (f) {
+            ctx.fillStyle = f.color;
+            ctx.fillRect(sx(f.x, ox), Math.floor(f.y - oy), f.size, f.size);
+        });
+
+        // --- うちゅうせん ---
+        const x = sx(ship.x, ox), y = ship.y - oy;
+        if (zone.beam !== null && mode === "play") {      // キャッチャーの ひかり
+            const tx = sx(zone.beam.x, ox), ty = zone.beam.y - oy;
+            for (let i = 0; i < 14; i++) {
+                const t = ((i / 14) + frame * 0.03) % 1, w = 2 + t * 7;
+                ctx.fillStyle = (i % 2 === 0) ? "#8ff0ff" : "#ffe27a";
+                ctx.fillRect(Math.floor(mix(x, tx, t) + Math.sin(i * 2.1 + frame * 0.2) * w), Math.floor(mix(y, ty, t)), 2, 2);
+            }
+        }
+        drawShip(x, y);
+
+        // --- てんき ---
+        zone.bolts.forEach(function (b) {
+            const bx = sx(b.x, ox);
+            if (b.t < 55) {
+                if (Math.floor(b.t / 5) % 2 === 0) { ctx.fillStyle = "rgba(255, 240, 140, 0.4)"; ctx.fillRect(bx - 11, 0, 22, H); }
+            } else if (b.t < 68) {
+                let k = bx;
+                ctx.fillStyle = "#ffffff";
+                for (let yy = 0; yy < H; yy += 9) {
+                    const n = Math.floor(bx + (hash(yy, b.seed, b.t >> 2) - 0.5) * 22);
+                    ctx.fillRect(Math.min(k, n), yy, Math.abs(n - k) + 4, 3);
+                    ctx.fillRect(n, yy, 4, 10);
+                    k = n;
+                }
+            }
+        });
+        if (zone.storm > 0) {
+            const dust = zone.planet.wind === "dust";
+            ctx.fillStyle = dust ? "rgba(200, 120, 70, " + zone.storm * 0.34 + ")" : "rgba(140, 190, 255, " + zone.storm * 0.14 + ")";
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = dust ? "#f0b080" : "#d8ecff";
+            for (let i = 0; i < 42 * zone.storm; i++) { ctx.fillRect(((i * 97 + frame * (6 + i % 5) * zone.stormDir) % W + W) % W, (i * 53) % H, 10 + i % 9, 1); }
+        }
+        if (zone.type === "land" && zone.planet.dark === true) { drawDark(x, y, ox, oy); }
+
+        // --- あんない ---
+        if (zone.type === "land" && ship.y < 90) { label("▲ うちゅうへ", W / 2, Math.max(76, 6 - oy)); }
+        if (mode === "play") { drawGuide(x, y); }
+        zone.pops.forEach(function (q) { drawText(q.text, sx(q.x, ox), q.y - oy, q.color); });
+        if (zone.type === "space") { drawMap(); }
+        if (zone.type === "escape") {
+            const w = Math.floor(W * 0.4), x0 = Math.floor((W - w) / 2), y0 = (W > H) ? 9 : 100;
+            const at = function (v) { return w * Math.max(0, Math.min(1, v / ESCAPE_W)); };
+            ctx.fillStyle = "#33304a"; ctx.fillRect(x0, y0, w, 5);
+            ctx.fillStyle = "#54e890"; ctx.fillRect(x0, y0, at(ship.x), 5);
+            ctx.fillStyle = "#c878ff"; ctx.fillRect(x0, y0, at(zone.hole), 5);
+        }
+    }
+
+    // HTMLの ほうの ひょうじを あわせる
+    function syncHud() {
+        if (inBase === true) { return; }
+        el("hearts").textContent = "♥".repeat(Math.max(0, ship.heart)) + "♡".repeat(Math.max(0, maxHeart() - ship.heart));
+        el("fuel").style.width = (ship.fuel / maxFuel() * 100) + "%";
+        el("fuel").classList.toggle("low", ship.fuel < maxFuel() * 0.22);
+        el("boost").style.width = (ship.boost / maxBoost() * 100) + "%";
+        el("heatBar").classList.toggle("on", ship.heat > 1);
+        el("heat").style.width = ship.heat + "%";
+        el("purse").textContent = trip.coins + " コイン";
+        let where = "うちゅう";
+        if (zone.type === "land") { where = zone.planet.name + "　のこり " + zone.things.length; }
+        if (zone.type === "space" && target !== null) { where = target.name + "まで " + Math.max(0, Math.floor((Math.hypot(target.x - ship.x, target.y - ship.y) - target.r) / 10)); }
+        if (zone.type === "escape") { where = "だっしゅつ " + Math.max(0, Math.floor(ship.x / ESCAPE_W * 100)) + "%"; }
+        el("place").textContent = where;
+    }
+
+    // =====================================================
+    // 19. そうさ
+    // =====================================================
+    let stickId = null;
+    let stickBase = { x: 0, y: 0 };
+    const keys = {};
+
+    function letGo() {
+        stick.x = 0;
+        stick.y = 0;
+        holdBoost = false;
+        holdBeam = false;
+        stickId = null;
+        for (const k in keys) { keys[k] = false; }
+        el("stick").classList.add("hide");
+        el("boostBtn").classList.remove("on");
+        el("beamBtn").classList.remove("on");
+    }
+    function stickMove(e) {
+        const dx = e.clientX - stickBase.x, dy = e.clientY - stickBase.y;
+        const d = Math.hypot(dx, dy), R = 48;
+        const k = Math.min(1, d / R);
+        stick.x = (d > 5) ? dx / d * k : 0;
+        stick.y = (d > 5) ? dy / d * k : 0;
+        el("knob").style.transform = "translate(" + stick.x * R + "px, " + stick.y * R + "px)";
+    }
+    // ひだりはんぶんの どこを おさえても、そこが スティックに なる
+    el("zone").addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        wakeAudio();
+        if (stickId !== null || mode !== "play") { return; }
+        stickId = e.pointerId;
+        el("zone").setPointerCapture(e.pointerId);
+        stickBase = { x: e.clientX, y: e.clientY };
+        el("stick").style.left = e.clientX + "px";
+        el("stick").style.top = e.clientY + "px";
+        el("stick").classList.remove("hide");
+        stickMove(e);
+    });
+    el("zone").addEventListener("pointermove", function (e) { if (e.pointerId === stickId) { stickMove(e); } });
+    function stickEnd(e) {
+        if (e.pointerId !== stickId) { return; }
+        stickId = null;
+        stick.x = 0;
+        stick.y = 0;
+        el("stick").classList.add("hide");
+    }
+    el("zone").addEventListener("pointerup", stickEnd);
+    el("zone").addEventListener("pointercancel", stickEnd);
+
+    function holdButton(id, set) {
+        const b = el(id);
+        b.addEventListener("pointerdown", function (e) { e.preventDefault(); wakeAudio(); b.setPointerCapture(e.pointerId); b.classList.add("on"); set(true); });
+        const off = function () { b.classList.remove("on"); set(false); };
+        b.addEventListener("pointerup", off);
+        b.addEventListener("pointercancel", off);
+    }
+    holdButton("boostBtn", function (on) { holdBoost = on; });
+    holdButton("beamBtn", function (on) { holdBeam = on; });
+
+    // キーボード：やじるし（WASD）で うごく、スペースで ビーム、シフトで ブースト
+    function readKeys() {
+        const x = ((keys.ArrowRight || keys.KeyD) ? 1 : 0) - ((keys.ArrowLeft || keys.KeyA) ? 1 : 0);
+        const y = ((keys.ArrowDown || keys.KeyS) ? 1 : 0) - ((keys.ArrowUp || keys.KeyW) ? 1 : 0);
+        const d = Math.hypot(x, y) || 1;
+        stick.x = x / d;
+        stick.y = y / d;
+        holdBoost = keys.ShiftLeft === true || keys.ShiftRight === true;
+        holdBeam = keys.Space === true;
+    }
+    document.addEventListener("keydown", function (e) {
+        wakeAudio();
+        if (mode !== "play") { return; }
+        if (e.code.indexOf("Arrow") === 0 || e.code === "Space") { e.preventDefault(); }
+        keys[e.code] = true;
+        readKeys();
+    });
+    document.addEventListener("keyup", function (e) {
+        if (keys[e.code] === undefined) { return; }
+        keys[e.code] = false;
+        if (mode === "play") { readKeys(); }
+    });
+    window.addEventListener("blur", letGo);
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden && mode === "play") { showMenu(); }
+        if (audio === null) { return; }
+        if (document.hidden) { audio.suspend(); } else { audio.resume(); }
+    });
+
+    el("menuBtn").addEventListener("click", showMenu);
+    el("goBtn").addEventListener("click", function () { wakeAudio(); sound(780, 0.06, "square"); chooseGoal(); });
+    el("shopBtn").addEventListener("click", function () { wakeAudio(); sound(780, 0.06, "square"); showShop(); });
+    el("bookBtn").addEventListener("click", function () { wakeAudio(); sound(780, 0.06, "square"); showBook(); });
+    el("who").addEventListener("click", function () { wakeAudio(); sound(780, 0.06, "square"); showPlayers(); });
+    el("mute").addEventListener("click", function () { wakeAudio(); save.mute = !save.mute; store(); syncTown(); });
+    window.addEventListener("resize", resize);
+
+    // =====================================================
+    // 20. ゲームループ（どの きかいでも おなじ はやさで うごくように 1びょうに 60かい）
+    // =====================================================
+    let last = 0;
+    let stock = 0;
+
+    function loop(now) {
+        stock = Math.min(100, stock + (now - last));
+        last = now;
+        while (stock >= 1000 / 60) {
+            stock = stock - 1000 / 60;
+            update();
+        }
+        playSong();
+        draw();
+        syncHud();
+        requestAnimationFrame(loop);
+    }
+
+    resize();
+    toTown();
+    // 2り いじょうで あそんでいるときは、まず だれかを えらぶ
+    let people = 0;
+    for (let n = 1; n <= PLAYERS; n++) {
+        if (readSave(n) !== null) { people = people + 1; }
+    }
+    if (people >= 2) { showPlayers(); }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>
